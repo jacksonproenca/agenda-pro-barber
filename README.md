@@ -1,16 +1,86 @@
-# React + Vite
+# ✂️ AgendaPro Barber
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Sistema de gerenciamento de agendamentos para barbearias.**
 
-Currently, two official plugins are available:
+O AgendaPro Barber é uma aplicação web desenvolvida para facilitar a organização dos horários e o gerenciamento dos atendimentos de uma barbearia.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+O sistema possui uma interface moderna, responsiva e intuitiva, permitindo que o profissional organize sua rotina diretamente pelo celular ou computador.
 
-## React Compiler
+## 🌐 Acesse o projeto
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**[Abrir AgendaPro Barber](https://agenda-pro-barber-eta.vercel.app/)**
 
-## Expanding the ESLint configuration
+## 📸 Sobre o projeto
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+O objetivo do AgendaPro Barber é oferecer uma ferramenta simples e prática para ajudar barbeiros a organizar seus atendimentos, cadastrar clientes e administrar seus horários.
+
+## 🚀 Funcionalidades
+
+- 🔐 Autenticação de usuários.
+- 📅 Visualização dos próximos agendamentos.
+- ✂️ Cadastro de novos horários.
+- 👤 Cadastro e gerenciamento de clientes.
+- ✏️ Edição de agendamentos.
+- ❌ Cancelamento de atendimentos.
+- ⏰ Controle de horários disponíveis.
+- 📱 Interface adaptada para dispositivos móveis.
+- ☁️ Armazenamento de dados na nuvem.
+
+## 🛠️ Tecnologias utilizadas
+
+| Tecnologia | Utilização |
+|---|---|
+| React | Construção da interface |
+| Vite | Ambiente de desenvolvimento |
+| JavaScript | Lógica da aplicação |
+| CSS | Estilização e responsividade |
+| Firebase Authentication | Autenticação de usuários |
+| Cloud Firestore | Banco de dados |
+| Git e GitHub | Versionamento |
+| Vercel | Hospedagem |
+
+## 🔒 Segurança
+
+O sistema utiliza autenticação do Firebase e regras de segurança do Cloud Firestore para restringir o acesso aos dados de cada usuário autenticado.
+
+## 💻 Executar o projeto localmente
+
+Clone o repositório:
+
+```bash
+git clone https://github.com/jacksonproenca/agenda-pro-barber.git
+```
+
+Entre na pasta:
+
+```bash
+cd agenda-pro-barber
+```
+
+Instale as dependências:
+
+```bash
+npm install
+```
+
+Inicie o servidor de desenvolvimento:
+
+```bash
+npm run dev
+```
+
+## 📦 Gerar versão de produção
+
+```bash
+npm run build
+```
+
+## 👨‍💻 Desenvolvedor
+
+Projeto desenvolvido por **Jackson Almeida**.
+
+Desenvolvido com React, JavaScript e Firebase, como projeto prático de aprendizado e desenvolvimento de soluções web.
+
+## 📄 Licença
+
+Projeto desenvolvido para fins de aprendizado e demonstração de portfólio.
