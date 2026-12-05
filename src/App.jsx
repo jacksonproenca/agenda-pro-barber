@@ -1,0 +1,275 @@
+import { useState, useEffect } from 'react'
+
+import {
+  onAuthStateChanged,
+  signOut
+} from 'firebase/auth'
+
+import {
+  collection,
+  onSnapshot
+} from 'firebase/firestore'
+
+import { auth, db } from './services/firebase'
+import Login from './pages/Login'
+import Agenda from './pages/Agenda'
+import Configuracoes from './pages/Configuracoes'
+import './App.css'
+
+function App() {
+  const [usuario, setUsuario] = useState(null)
+  const [verificando, setVerificando] = useState(true)
+  const [pagina, setPagina] = useState('Agenda')
+  const [agendamentoSelecionadoId, setAgendamentoSelecionadoId] = useState(null)
+  const [agendamentoSelecionadoData, setAgendamentoSelecionadoData] = useState(null)
+  const [agendamentos, setAgendamentos] = useState([])
+  const [, setAtualizacaoPerfil] = useState(0)
+
+  // DATA ATUAL
+  const agora = new Date()
+
+  const hoje = [
+    agora.getFullYear(),
+    String(agora.getMonth() + 1).padStart(2, '0'),
+    String(agora.getDate()).padStart(2, '0')
+  ].join('-')
+
+  const horarioAtual = [
+    String(agora.getHours()).padStart(2, '0'),
+    String(agora.getMinutes()).padStart(2, '0')
+  ].join(':')
+
+  // NOME DO CABELEIREIRO
+  const nomeUsuario = usuario?.displayName || 'Cabeleireiro'
+
+  // PRÓXIMOS AGENDAMENTOS
+  // Mostra todos os atendimentos futuros, sem limitar a quantidade.
+  const proximosAgendamentos = agendamentos
+    .filter((item) => {
+      if (item.status === 'Cancelado') return false
+      if (!item.data || !item.horario) return false
+      if (item.data > hoje) return true
+      return item.data === hoje && item.horario >= horarioAtual
+    })
+    .sort((a, b) =>
+      `${a.data}T${a.horario}`.localeCompare(`${b.data}T${b.horario}`)
+    )
+
+  // AUTENTICAÇÃO
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (usuarioAtual) => {
+      setUsuario(usuarioAtual)
+      setAgendamentos([])
+      setAgendamentoSelecionadoId(null)
+      setAgendamentoSelecionadoData(null)
+
+      // Sempre abrir a tela Agenda ao entrar.
+      setPagina('Agenda')
+      setVerificando(false)
+    })
+
+    return () => unsubscribe()
+  }, [])
+
+  // BUSCAR AGENDAMENTOS EM TEMPO REAL
+  useEffect(() => {
+    if (!usuario) return
+
+    const referencia = collection(
+      db,
+      'usuarios',
+      usuario.uid,
+      'agendamentos'
+    )
+
+    const cancelar = onSnapshot(
+      referencia,
+      (snapshot) => {
+        const lista = snapshot.docs.map((documento) => ({
+          id: documento.id,
+          ...documento.data()
+        }))
+
+        setAgendamentos(lista)
+      },
+      (error) => {
+        console.error('Erro ao buscar agendamentos:', error)
+        alert('Não foi possível carregar os agendamentos.')
+      }
+    )
+
+    return () => cancelar()
+  }, [usuario])
+
+  // SAIR DO SISTEMA
+  async function sair() {
+    try {
+      await signOut(auth)
+    } catch (error) {
+      alert('Erro ao sair da conta.')
+      console.error(error)
+    }
+  }
+
+  // ABRIR AGENDAMENTO SELECIONADO
+  function abrirAgendamento(item) {
+    setAgendamentoSelecionadoId(item.id)
+    setAgendamentoSelecionadoData(item.data || null)
+    setPagina('Agendar horário')
+  }
+
+  // ATUALIZAR PERFIL
+  function atualizarPerfil() {
+    setAtualizacaoPerfil((atual) => atual + 1)
+  }
+
+  if (verificando) {
+    return <p>Verificando acesso...</p>
+  }
+
+  if (!usuario) {
+    return <Login />
+  }
+
+  return (
+    <div className="sistema">
+
+      <aside className="sidebar">
+
+        <h2>✂ AgendaPro</h2>
+        <p className="subtitulo">BARBER</p>
+
+        <nav>
+          <a
+            className={pagina === 'Agenda' ? 'ativo' : ''}
+            onClick={() => setPagina('Agenda')}
+          >
+            ▦ Agenda
+          </a>
+
+          <a
+            className={pagina === 'Agendar horário' ? 'ativo' : ''}
+            onClick={() => setPagina('Agendar horário')}
+          >
+            ▣ Agendar horário
+          </a>
+
+          <a
+            className={pagina === 'Configuracoes' ? 'ativo' : ''}
+            onClick={() => setPagina('Configuracoes')}
+          >
+            ⚙ Configurações
+          </a>
+        </nav>
+
+        <div className="rodape-menu">
+
+          <div className="perfil-cabeleireiro">
+            <strong className="nome-cabeleireiro">
+              {usuario.displayName || 'Cabeleireiro'}
+            </strong>
+
+            <small className="email-cabeleireiro">
+              {usuario.email}
+            </small>
+          </div>
+
+          <button className="botao-sair" onClick={sair}>
+            ↪ Sair do sistema
+          </button>
+
+        </div>
+
+      </aside>
+
+      <main className="conteudo">
+
+        {pagina === 'Agenda' && (
+          <>
+            <header>
+              <div>
+                <h1>Agenda</h1>
+                <p>Bem-vindo, {nomeUsuario}!</p>
+              </div>
+
+              <button
+                className="botao"
+                onClick={() => {
+                  setAgendamentoSelecionadoId(null)
+                  setAgendamentoSelecionadoData(null)
+                  setPagina('Agendar horário')
+                  window.scrollTo({ top: 0, behavior: 'smooth' })
+                }}
+              >
+                + Novo agendamento
+              </button>
+            </header>
+
+            <section className="agenda">
+              <h2>Próximos atendimentos</h2>
+
+              <div className="lista">
+
+                {proximosAgendamentos.map((item) => (
+                  <div
+                    className="agendamento-card"
+                    key={item.id}
+                    onClick={() => abrirAgendamento(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        abrirAgendamento(item)
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    <div className="agendamento-info">
+                      <h3 className="nome-cliente-destaque">{item.clienteNome}</h3>
+
+                      <p className="servico-card">
+                        {item.servico}
+                      </p>
+
+                      <div className="data-horario">
+                        <span className="data-destaque">
+                          {item.data?.split('-').reverse().join('/')}
+                        </span>
+
+                        <span className="horario-destaque">às {item.horario}</span>
+                      </div>
+                    </div>
+
+                  </div>
+                ))}
+
+                {proximosAgendamentos.length === 0 && (
+                  <p>Nenhum atendimento futuro agendado.</p>
+                )}
+
+              </div>
+            </section>
+          </>
+        )}
+
+        {pagina === 'Agendar horário' && (
+          <Agenda
+            usuario={usuario}
+            agendamentoSelecionadoId={agendamentoSelecionadoId}
+            agendamentoSelecionadoData={agendamentoSelecionadoData}
+          />
+        )}
+
+        {pagina === 'Configuracoes' && (
+          <Configuracoes
+            usuario={usuario}
+            aoAtualizar={atualizarPerfil}
+          />
+        )}
+
+      </main>
+    </div>
+  )
+}
+
+export default App

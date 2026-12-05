@@ -1,0 +1,36 @@
+
+:root {
+  font-family: Arial, sans-serif;
+  color: #ffffff;
+  background: #111111;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: #111111;
+  color: #ffffff;
+}
+
+h1, h2, h3, p, span {
+  text-align: left;
+}
+
+button {
+  font-family: inherit;
+}
