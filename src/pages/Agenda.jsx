@@ -43,9 +43,12 @@ function somarDias(valor, quantidade) {
   ].join('-')
 }
 
-function ehDiaDeFuncionamento(valor) {
-  const diaSemana = new Date(`${valor}T12:00:00`).getDay()
-  return diaSemana >= 1 && diaSemana <= 6
+function diferencaEmDias(dataBase, dataComparada) {
+  const [anoBase, mesBase, diaBase] = dataBase.split('-').map(Number)
+  const [anoComp, mesComp, diaComp] = dataComparada.split('-').map(Number)
+  const base = Date.UTC(anoBase, mesBase - 1, diaBase)
+  const comparada = Date.UTC(anoComp, mesComp - 1, diaComp)
+  return Math.round((comparada - base) / 86400000)
 }
 
 function Agenda({ usuario, agendamentoSelecionadoId }) {
@@ -121,10 +124,9 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
     )
     .sort((a, b) => (a.horario || '').localeCompare(b.horario || ''))
 
-  // Ao abrir um atendimento vindo da lista principal, rola até o cartão.
-  // Durante a edição, não executa essa rolagem para não tirar o foco do horário.
+  // Ao abrir um atendimento vindo da lista principal, rola até o cartão dele.
   useEffect(() => {
-    if (!agendamentoSelecionadoId || editandoId) return
+    if (!agendamentoSelecionadoId) return
 
     const atendimentoVisivel = agendamentosDoDia.some(
       (item) => item.id === agendamentoSelecionadoId
@@ -140,15 +142,10 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
       behavior: 'smooth',
       block: 'center'
     })
-  }, [agendamentoSelecionadoId, agendamentosDoDia, editandoId])
+  }, [agendamentoSelecionadoId, agendamentosDoDia])
 
   function mudarDia(dias) {
-    let novaData = somarDias(dataVisualizada, dias)
-
-    // Pula domingos, mantendo o funcionamento de segunda a sábado.
-    while (!ehDiaDeFuncionamento(novaData)) {
-      novaData = somarDias(novaData, dias >= 0 ? 1 : -1)
-    }
+    const novaData = somarDias(dataVisualizada, dias)
 
     setDataVisualizada(novaData)
     setData(novaData)
@@ -183,15 +180,7 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
     setData(item.data || dataVisualizada)
     setDataVisualizada(item.data || dataVisualizada)
     setHorario(item.horario || '')
-
-    // Depois de preencher os campos, rola até o campo de horário
-    // para facilitar a alteração do horário do atendimento.
-    requestAnimationFrame(() => {
-      document.getElementById('horario')?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-      })
-    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function cancelarAgendamento(id) {
@@ -221,11 +210,6 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
       return
     }
 
-    if (!ehDiaDeFuncionamento(data)) {
-      alert('A barbearia funciona de segunda a sábado. Domingo não há atendimento.')
-      return
-    }
-
     const agora = new Date()
     const hoje = obterDataLocal()
     const horaAtual = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
@@ -238,14 +222,6 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
     const duracao = servicos[servico]
     const inicioNovo = Number(horario.slice(0, 2)) * 60 + Number(horario.slice(3, 5))
     const fimNovo = inicioNovo + duracao
-    const abertura = 8 * 60
-    const fechamento = 20 * 60
-
-    if (inicioNovo < abertura || fimNovo > fechamento) {
-      alert('Os atendimentos devem começar a partir das 08:00 e terminar até as 20:00.')
-      return
-    }
-
     setSalvando(true)
 
     try {
@@ -256,16 +232,33 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
         'agendamentos'
       )
 
-      const consulta = query(referencia, where('data', '==', data))
-      const resultado = await getDocs(consulta)
+      // Consulta o dia anterior, o dia escolhido e o dia seguinte para
+      // impedir conflitos mesmo quando um atendimento atravessa a meia-noite.
+      const datasVerificadas = [
+        somarDias(data, -1),
+        data,
+        somarDias(data, 1)
+      ]
 
-      const conflito = resultado.docs.some((documento) => {
+      const resultados = await Promise.all(
+        datasVerificadas.map((dia) =>
+          getDocs(query(referencia, where('data', '==', dia)))
+        )
+      )
+
+      const agendamentosVerificados = resultados.flatMap(
+        (resultado) => resultado.docs
+      )
+
+      const conflito = agendamentosVerificados.some((documento) => {
         const existente = documento.data()
 
         if (documento.id === editandoId) return false
-        if (existente.status === 'Cancelado' || !existente.horario) return false
+        if (existente.status === 'Cancelado' || !existente.horario || !existente.data) return false
 
+        const deslocamentoDia = diferencaEmDias(data, existente.data)
         const inicioExistente =
+          deslocamentoDia * 1440 +
           Number(existente.horario.slice(0, 2)) * 60 +
           Number(existente.horario.slice(3, 5))
 
@@ -331,7 +324,7 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
       <header>
         <div>
           <h1>Agenda do dia</h1>
-          <p>Registre e consulte os atendimentos rapidamente.</p>
+          <p>Registre e consulte os atendimentos a qualquer hora, todos os dias.</p>
         </div>
       </header>
 
@@ -358,7 +351,7 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
         </p>
       </section>
 
-      <section id="formulario-agendamento" className="cadastro cadastro-simples">
+      <section className="cadastro cadastro-simples">
         <h2>{editandoId ? 'Editar atendimento' : 'Novo atendimento'}</h2>
 
         <form onSubmit={salvarAgendamento}>
@@ -404,6 +397,7 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
           <input
             id="horario"
             type="time"
+            step="60"
             value={horario}
             onChange={(e) => setHorario(e.target.value)}
             required
