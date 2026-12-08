@@ -24,9 +24,15 @@ function App() {
   const [agendamentoSelecionadoData, setAgendamentoSelecionadoData] = useState(null)
   const [agendamentos, setAgendamentos] = useState([])
   const [, setAtualizacaoPerfil] = useState(0)
+  const [agora, setAgora] = useState(() => new Date())
 
-  // DATA ATUAL
-  const agora = new Date()
+  // RELÓGIO
+  // Atualiza a hora a cada minuto, para os horários que já passaram
+  // saírem da lista de próximos atendimentos mesmo com o app parado.
+  useEffect(() => {
+    const intervalo = setInterval(() => setAgora(new Date()), 60 * 1000)
+    return () => clearInterval(intervalo)
+  }, [])
 
   const hoje = [
     agora.getFullYear(),
@@ -128,7 +134,7 @@ function App() {
   }
 
   if (!usuario) {
-    return <Login />
+    return <Login aoAtualizarPerfil={atualizarPerfil} />
   }
 
   return (
@@ -141,22 +147,37 @@ function App() {
 
         <nav>
           <a
+            href="#"
             className={pagina === 'Agenda' ? 'ativo' : ''}
-            onClick={() => setPagina('Agenda')}
+            aria-current={pagina === 'Agenda' ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault()
+              setPagina('Agenda')
+            }}
           >
             ▦ Agenda
           </a>
 
           <a
+            href="#"
             className={pagina === 'Agendar horário' ? 'ativo' : ''}
-            onClick={() => setPagina('Agendar horário')}
+            aria-current={pagina === 'Agendar horário' ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault()
+              setPagina('Agendar horário')
+            }}
           >
             ▣ Agendar horário
           </a>
 
           <a
+            href="#"
             className={pagina === 'Configuracoes' ? 'ativo' : ''}
-            onClick={() => setPagina('Configuracoes')}
+            aria-current={pagina === 'Configuracoes' ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault()
+              setPagina('Configuracoes')
+            }}
           >
             ⚙ Configurações
           </a>
@@ -255,6 +276,7 @@ function App() {
         {pagina === 'Agendar horário' && (
           <Agenda
             usuario={usuario}
+            agendamentos={agendamentos}
             agendamentoSelecionadoId={agendamentoSelecionadoId}
             agendamentoSelecionadoData={agendamentoSelecionadoData}
           />

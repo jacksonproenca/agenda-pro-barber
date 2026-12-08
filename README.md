@@ -12,17 +12,18 @@ O sistema possui uma interface moderna, responsiva e intuitiva, permitindo que o
 
 ## 📸 Sobre o projeto
 
-O objetivo do AgendaPro Barber é oferecer uma ferramenta simples e prática para ajudar barbeiros a organizar seus atendimentos, cadastrar clientes e administrar seus horários.
+O objetivo do AgendaPro Barber é oferecer uma ferramenta simples e prática para ajudar barbeiros a organizar seus atendimentos e administrar seus horários.
 
 ## 🚀 Funcionalidades
 
-- 🔐 Autenticação de usuários.
-- 📅 Visualização dos próximos agendamentos.
-- ✂️ Cadastro de novos horários.
-- 👤 Cadastro e gerenciamento de clientes.
+- 🔐 Cadastro, login e recuperação de senha.
+- 📅 Visualização dos próximos atendimentos.
+- 🗓️ Agenda por dia, com navegação entre os dias.
+- ✂️ Registro de atendimentos com nome do cliente, serviço, dia e horário.
 - ✏️ Edição de agendamentos.
 - ❌ Cancelamento de atendimentos.
-- ⏰ Controle de horários disponíveis.
+- ⏰ Bloqueio de horários que se sobrepõem, inclusive na virada da meia-noite.
+- ⚙️ Configurações da conta: alteração de nome e senha.
 - 📱 Interface adaptada para dispositivos móveis.
 - ☁️ Armazenamento de dados na nuvem.
 
@@ -41,7 +42,7 @@ O objetivo do AgendaPro Barber é oferecer uma ferramenta simples e prática par
 
 ## 🔒 Segurança
 
-O sistema utiliza autenticação do Firebase e regras de segurança do Cloud Firestore para restringir o acesso aos dados de cada usuário autenticado.
+O sistema utiliza autenticação do Firebase e regras de segurança do Cloud Firestore para restringir o acesso aos dados de cada usuário autenticado. As regras estão no arquivo [`firestore.rules`](firestore.rules).
 
 ## 💻 Executar o projeto localmente
 

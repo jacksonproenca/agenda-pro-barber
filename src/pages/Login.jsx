@@ -10,7 +10,7 @@ import {
 import { auth } from '../services/firebase'
 import './Login.css'
 
-function Login() {
+function Login({ aoAtualizarPerfil }) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [nome, setNome] = useState('')
@@ -48,8 +48,12 @@ function Login() {
       )
 
       await updateProfile(resultado.user, {
-        displayName: nome
+        displayName: nome.trim()
       })
+
+      // O login acontece antes de o nome ser salvo; avisa o App para
+      // mostrar o nome do cabeleireiro logo depois do cadastro.
+      aoAtualizarPerfil?.()
 
       setMensagem('Conta criada com sucesso!')
     } catch (error) {

@@ -6,7 +6,6 @@ import {
   getDocs,
   query,
   where,
-  onSnapshot,
   serverTimestamp,
   doc,
   updateDoc
@@ -51,13 +50,22 @@ function diferencaEmDias(dataBase, dataComparada) {
   return Math.round((comparada - base) / 86400000)
 }
 
-function Agenda({ usuario, agendamentoSelecionadoId }) {
+// A lista de agendamentos vem do App (um único listener do Firestore).
+// O componente é montado de novo a cada vez que a tela é aberta, então a
+// data inicial já vem certa: a do atendimento escolhido ou a de hoje.
+function Agenda({
+  usuario,
+  agendamentos = [],
+  agendamentoSelecionadoId,
+  agendamentoSelecionadoData
+}) {
+  const dataInicial = agendamentoSelecionadoData || obterDataLocal()
+
   const [clienteNome, setClienteNome] = useState('')
   const [servico, setServico] = useState('Corte masculino')
-  const [data, setData] = useState(obterDataLocal())
+  const [data, setData] = useState(dataInicial)
   const [horario, setHorario] = useState('')
-  const [dataVisualizada, setDataVisualizada] = useState(obterDataLocal())
-  const [agendamentos, setAgendamentos] = useState([])
+  const [dataVisualizada, setDataVisualizada] = useState(dataInicial)
   const [salvando, setSalvando] = useState(false)
   const [editandoId, setEditandoId] = useState(null)
 
@@ -67,72 +75,20 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
     'Corte + Barba': 90
   }
 
-  useEffect(() => {
-    if (!agendamentoSelecionadoId || agendamentos.length === 0) return
-
-    const item = agendamentos.find(
-      (agendamento) => agendamento.id === agendamentoSelecionadoId
-    )
-
-    if (item?.data) {
-      setDataVisualizada(item.data)
-      setData(item.data)
-    }
-  }, [agendamentoSelecionadoId, agendamentos])
-
-  useEffect(() => {
-    if (!usuario) {
-      setAgendamentos([])
-      return
-    }
-
-    const referencia = collection(
-      db,
-      'usuarios',
-      usuario.uid,
-      'agendamentos'
-    )
-
-    const cancelar = onSnapshot(
-      referencia,
-      (snapshot) => {
-        const lista = snapshot.docs.map((documento) => ({
-          id: documento.id,
-          ...documento.data()
-        }))
-
-        lista.sort((a, b) =>
-          `${a.data || ''}${a.horario || ''}`.localeCompare(
-            `${b.data || ''}${b.horario || ''}`
-          )
-        )
-
-        setAgendamentos(lista)
-      },
-      (error) => {
-        console.error('Erro ao buscar agendamentos:', error)
-        alert('Não foi possível carregar os agendamentos.')
-      }
-    )
-
-    return () => cancelar()
-  }, [usuario])
-
   const agendamentosDoDia = agendamentos
     .filter(
       (item) => item.data === dataVisualizada && item.status !== 'Cancelado'
     )
     .sort((a, b) => (a.horario || '').localeCompare(b.horario || ''))
 
+  const atendimentoSelecionadoVisivel = Boolean(agendamentoSelecionadoId) &&
+    agendamentosDoDia.some((item) => item.id === agendamentoSelecionadoId)
+
   // Ao abrir um atendimento vindo da lista principal, rola até o cartão dele.
+  // Depende só de "está visível?", e não da lista inteira, para rolar uma vez
+  // quando o cartão aparece, e não a cada tecla digitada no formulário.
   useEffect(() => {
-    if (!agendamentoSelecionadoId) return
-
-    const atendimentoVisivel = agendamentosDoDia.some(
-      (item) => item.id === agendamentoSelecionadoId
-    )
-
-    if (!atendimentoVisivel) return
+    if (!atendimentoSelecionadoVisivel) return
 
     const elemento = document.getElementById(
       `agendamento-${agendamentoSelecionadoId}`
@@ -142,7 +98,7 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
       behavior: 'smooth',
       block: 'center'
     })
-  }, [agendamentoSelecionadoId, agendamentosDoDia])
+  }, [agendamentoSelecionadoId, atendimentoSelecionadoVisivel])
 
   function mudarDia(dias) {
     const novaData = somarDias(dataVisualizada, dias)
@@ -196,6 +152,12 @@ function Agenda({ usuario, agendamentoSelecionadoId }) {
       )
 
       await updateDoc(referencia, { status: 'Cancelado' })
+
+      // Se este atendimento estava aberto para edição, fecha o formulário,
+      // senão salvar depois o deixaria "Confirmado" de novo.
+      if (editandoId === id) {
+        limparFormulario()
+      }
     } catch (error) {
       console.error('Erro ao cancelar:', error)
       alert('Não foi possível cancelar o agendamento.')

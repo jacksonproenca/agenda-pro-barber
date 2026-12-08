@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Regras do Firestore do AgendaPro Barber
+// Cole este conteúdo em: Firebase Console → Firestore Database → Regras → Publicar
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cada cabeleireiro lê e grava só os próprios dados
+    // (usuarios/{uid}/agendamentos/...)
+    match /usuarios/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Todo o resto fica bloqueado
+  }
+}
