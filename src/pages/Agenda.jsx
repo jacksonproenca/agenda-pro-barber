@@ -57,9 +57,10 @@ function Agenda({
   usuario,
   agendamentos = [],
   agendamentoSelecionadoId,
-  agendamentoSelecionadoData
+  agendamentoSelecionadoData,
+  hoje = obterDataLocal()
 }) {
-  const dataInicial = agendamentoSelecionadoData || obterDataLocal()
+  const dataInicial = agendamentoSelecionadoData || hoje
 
   const [clienteNome, setClienteNome] = useState('')
   const [servico, setServico] = useState('Corte masculino')
@@ -68,6 +69,20 @@ function Agenda({
   const [dataVisualizada, setDataVisualizada] = useState(dataInicial)
   const [salvando, setSalvando] = useState(false)
   const [editandoId, setEditandoId] = useState(null)
+  const [hojeAnterior, setHojeAnterior] = useState(hoje)
+
+  // VIRADA DO DIA
+  // Se o app ficou aberto de um dia para o outro e a agenda estava mostrando
+  // o dia de "hoje", passa sozinha para o dia novo depois da meia-noite.
+  // Não mexe se o cabeleireiro estiver olhando outro dia ou editando.
+  if (hoje !== hojeAnterior) {
+    setHojeAnterior(hoje)
+
+    if (dataVisualizada === hojeAnterior && !editandoId) {
+      setDataVisualizada(hoje)
+      setData(hoje)
+    }
+  }
 
   const servicos = {
     'Corte masculino': 60,
@@ -347,7 +362,7 @@ function Agenda({
             id="data"
             type="date"
             value={data}
-            min={obterDataLocal()}
+            min={hoje}
             onChange={(e) => {
               setData(e.target.value)
               setDataVisualizada(e.target.value)

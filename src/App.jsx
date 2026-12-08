@@ -29,9 +29,21 @@ function App() {
   // RELÓGIO
   // Atualiza a hora a cada minuto, para os horários que já passaram
   // saírem da lista de próximos atendimentos mesmo com o app parado.
+  // No celular, o navegador pausa o relógio com o app em segundo plano;
+  // por isso a hora também é atualizada quando o app volta para a tela.
   useEffect(() => {
-    const intervalo = setInterval(() => setAgora(new Date()), 60 * 1000)
-    return () => clearInterval(intervalo)
+    const atualizarHora = () => setAgora(new Date())
+    const aoVoltarParaTela = () => {
+      if (document.visibilityState === 'visible') atualizarHora()
+    }
+
+    const intervalo = setInterval(atualizarHora, 60 * 1000)
+    document.addEventListener('visibilitychange', aoVoltarParaTela)
+
+    return () => {
+      clearInterval(intervalo)
+      document.removeEventListener('visibilitychange', aoVoltarParaTela)
+    }
   }, [])
 
   const hoje = [
@@ -277,6 +289,7 @@ function App() {
           <Agenda
             usuario={usuario}
             agendamentos={agendamentos}
+            hoje={hoje}
             agendamentoSelecionadoId={agendamentoSelecionadoId}
             agendamentoSelecionadoData={agendamentoSelecionadoData}
           />
