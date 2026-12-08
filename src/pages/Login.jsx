@@ -8,6 +8,8 @@ import {
 } from 'firebase/auth'
 
 import { auth } from '../services/firebase'
+import { entrarComGoogle, mensagemErroGoogle } from '../services/loginGoogle'
+import GoogleButton from '../components/GoogleButton'
 import './Login.css'
 
 function Login({ aoAtualizarPerfil }) {
@@ -66,6 +68,20 @@ function Login({ aoAtualizarPerfil }) {
       } else {
         setErro('Não foi possível criar a conta. Tente novamente.')
       }
+    } finally {
+      setCarregando(false)
+    }
+  }
+
+  async function entrarGoogle() {
+    setErro('')
+    setMensagem('')
+    setCarregando(true)
+
+    try {
+      await entrarComGoogle()
+    } catch (error) {
+      setErro(mensagemErroGoogle(error))
     } finally {
       setCarregando(false)
     }
@@ -139,6 +155,17 @@ function Login({ aoAtualizarPerfil }) {
               </button>
             </form>
 
+            <div className="login-divisor">
+              <span>ou</span>
+            </div>
+
+            <GoogleButton
+              onClick={entrarGoogle}
+              disabled={carregando}
+            >
+              Entrar com Google
+            </GoogleButton>
+
             <button
               type="button"
               className="login-link"
@@ -206,6 +233,17 @@ function Login({ aoAtualizarPerfil }) {
                 {carregando ? 'Criando conta...' : 'Cadastrar'}
               </button>
             </form>
+
+            <div className="login-divisor">
+              <span>ou</span>
+            </div>
+
+            <GoogleButton
+              onClick={entrarGoogle}
+              disabled={carregando}
+            >
+              Cadastrar com Google
+            </GoogleButton>
 
             <button
               type="button"
