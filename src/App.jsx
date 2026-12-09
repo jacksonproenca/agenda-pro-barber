@@ -16,6 +16,7 @@ import Agenda from './pages/Agenda'
 import Configuracoes from './pages/Configuracoes'
 import Catalogo from './pages/Catalogo'
 import { useColecaoUsuario } from './hooks/useColecaoUsuario'
+import { STATUS, STATUS_ENCERRADOS } from './services/atendimento'
 import './App.css'
 
 function App() {
@@ -70,7 +71,8 @@ function App() {
   // Mostra todos os atendimentos futuros, sem limitar a quantidade.
   const proximosAgendamentos = agendamentos
     .filter((item) => {
-      if (item.status === 'Cancelado') return false
+      if (item.status === STATUS.CANCELADO) return false
+      if (STATUS_ENCERRADOS.includes(item.status)) return false
       if (!item.data || !item.horario) return false
       if (item.data > hoje) return true
       return item.data === hoje && item.horario >= horarioAtual
@@ -308,6 +310,7 @@ function App() {
             usuario={usuario}
             agendamentos={agendamentos}
             servicos={servicos}
+            produtos={produtos}
             hoje={hoje}
             agendamentoSelecionadoId={agendamentoSelecionadoId}
             agendamentoSelecionadoData={agendamentoSelecionadoData}

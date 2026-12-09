@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Fragment } from 'react'
 
 import {
   collection,
@@ -8,7 +8,8 @@ import {
   where,
   serverTimestamp,
   doc,
-  updateDoc
+  updateDoc,
+  deleteField
 } from 'firebase/firestore'
 
 import { db } from '../services/firebase'
@@ -17,6 +18,8 @@ import {
   duracaoDoAgendamento,
   formatarPreco
 } from '../services/catalogo'
+import { STATUS, STATUS_ENCERRADOS } from '../services/atendimento'
+import FechamentoAtendimento from '../components/FechamentoAtendimento'
 
 function obterDataLocal() {
   const agora = new Date()
@@ -62,6 +65,7 @@ function Agenda({
   usuario,
   agendamentos = [],
   servicos: servicosCadastrados = [],
+  produtos = [],
   agendamentoSelecionadoId,
   agendamentoSelecionadoData,
   hoje = obterDataLocal()
@@ -79,6 +83,8 @@ function Agenda({
   const [dataVisualizada, setDataVisualizada] = useState(dataInicial)
   const [salvando, setSalvando] = useState(false)
   const [editandoId, setEditandoId] = useState(null)
+  // Atendimento que está com o painel de conclusão aberto
+  const [fechandoId, setFechandoId] = useState(null)
   const [hojeAnterior, setHojeAnterior] = useState(hoje)
 
   // VIRADA DO DIA
@@ -185,6 +191,50 @@ function Agenda({
     setDataVisualizada(item.data || dataVisualizada)
     setHorario(item.horario || '')
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // CONCLUIR: abre o painel de fechamento embaixo do atendimento.
+  // Se esse atendimento estava aberto para edição, fecha o formulário,
+  // senão salvar depois poderia sobrescrever o fechamento.
+  function abrirFechamento(item) {
+    if (editandoId) limparFormulario()
+    setFechandoId(item.id)
+  }
+
+  async function marcarFaltou(item) {
+    if (!window.confirm(`Marcar que ${item.clienteNome} faltou?`)) return
+
+    try {
+      await updateDoc(doc(db, 'usuarios', usuario.uid, 'agendamentos', item.id), {
+        status: STATUS.FALTOU,
+        valorTotal: 0,
+        faltouEm: serverTimestamp()
+      })
+
+      if (editandoId === item.id) limparFormulario()
+    } catch (error) {
+      console.error('Erro ao marcar falta:', error)
+      alert('Não foi possível marcar a falta.')
+    }
+  }
+
+  // REABRIR: desfaz Concluído/Faltou e apaga os dados do fechamento.
+  async function reabrirAtendimento(item) {
+    if (!window.confirm('Reabrir este atendimento? O fechamento será apagado.')) return
+
+    try {
+      await updateDoc(doc(db, 'usuarios', usuario.uid, 'agendamentos', item.id), {
+        status: STATUS.CONFIRMADO,
+        valorServico: deleteField(),
+        produtos: deleteField(),
+        valorTotal: deleteField(),
+        concluidoEm: deleteField(),
+        faltouEm: deleteField()
+      })
+    } catch (error) {
+      console.error('Erro ao reabrir:', error)
+      alert('Não foi possível reabrir o atendimento.')
+    }
   }
 
   async function cancelarAgendamento(id) {
@@ -318,8 +368,7 @@ function Agenda({
         data,
         horario,
         duracao,
-        valor,
-        status: 'Confirmado'
+        valor
       }
 
       const estavaEditando = Boolean(editandoId)
@@ -337,6 +386,7 @@ function Agenda({
       } else {
         await addDoc(referencia, {
           ...dadosAgendamento,
+          status: STATUS.CONFIRMADO,
           criadoEm: serverTimestamp()
         })
       }
@@ -472,44 +522,110 @@ function Agenda({
           </p>
         ) : (
           <div className="lista">
-            {agendamentosDoDia.map((item) => (
-              <article
-                className={`agendamento-card ${
-                  item.id === agendamentoSelecionadoId ? 'agendamento-selecionado' : ''
-                }`}
-                key={item.id}
-                id={`agendamento-${item.id}`}
-              >
-                <div className="agendamento-info">
-                  <strong className="agenda-horario-destaque">
-                    {item.horario}
-                  </strong>
-                  <h3>{item.clienteNome}</h3>
-                  <p className="servico-card">{item.servico}</p>
-                  <span className="agenda-duracao">
-                    {duracaoDoAgendamento(item)} minutos
-                    {item.valor > 0 && ` · ${formatarPreco(item.valor)}`}
-                  </span>
-                </div>
+            {agendamentosDoDia.map((item) => {
+              const encerrado = STATUS_ENCERRADOS.includes(item.status)
 
-                <div className="agenda-acoes-simples">
-                  <button
-                    type="button"
-                    className="botao-editar"
-                    onClick={() => editarAgendamento(item)}
+              return (
+                <Fragment key={item.id}>
+                  <article
+                    className={`agendamento-card ${
+                      item.id === agendamentoSelecionadoId ? 'agendamento-selecionado' : ''
+                    }`}
+                    id={`agendamento-${item.id}`}
                   >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    className="botao-cancelar-agendamento"
-                    onClick={() => cancelarAgendamento(item.id)}
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <div className="agendamento-info">
+                      <strong className="agenda-horario-destaque">
+                        {item.horario}
+                      </strong>
+
+                      {encerrado && (
+                        <div>
+                          <span
+                            className={`status-card status-no-cartao ${
+                              item.status === STATUS.FALTOU ? 'status-faltou' : ''
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                        </div>
+                      )}
+
+                      <h3>{item.clienteNome}</h3>
+                      <p className="servico-card">{item.servico}</p>
+                      <span className="agenda-duracao">
+                        {duracaoDoAgendamento(item)} minutos
+                        {item.valor > 0 && ` · ${formatarPreco(item.valor)}`}
+                      </span>
+
+                      {item.status === STATUS.CONCLUIDO && (
+                        <p className="fechamento-resumo">
+                          Total recebido: {formatarPreco(item.valorTotal)}
+                          {item.produtos?.length > 0 && (
+                            <small>
+                              {item.produtos
+                                .map((produto) => `${produto.quantidade}× ${produto.nome}`)
+                                .join(', ')}
+                            </small>
+                          )}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="agenda-acoes-simples">
+                      {encerrado ? (
+                        <button
+                          type="button"
+                          className="botao-reabrir"
+                          onClick={() => reabrirAtendimento(item)}
+                        >
+                          Reabrir
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="botao-concluir"
+                            onClick={() => abrirFechamento(item)}
+                          >
+                            Concluir
+                          </button>
+                          <button
+                            type="button"
+                            className="botao-faltou"
+                            onClick={() => marcarFaltou(item)}
+                          >
+                            Faltou
+                          </button>
+                          <button
+                            type="button"
+                            className="botao-editar"
+                            onClick={() => editarAgendamento(item)}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="botao-cancelar-agendamento"
+                            onClick={() => cancelarAgendamento(item.id)}
+                          >
+                            Cancelar
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+
+                  {fechandoId === item.id && !encerrado && (
+                    <FechamentoAtendimento
+                      usuario={usuario}
+                      item={item}
+                      produtos={produtos}
+                      aoFechar={() => setFechandoId(null)}
+                    />
+                  )}
+                </Fragment>
+              )
+            })}
           </div>
         )}
       </section>
