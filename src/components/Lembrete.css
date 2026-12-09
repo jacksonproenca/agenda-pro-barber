@@ -1,0 +1,39 @@
+.lembrete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.botao-lembrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: #173d2c;
+  color: #75d69b;
+  border: 1px solid #2a6b4b;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botao-lembrar:hover {
+  background: #1f5139;
+}
+
+.lembrete-info {
+  color: #9a9a9a;
+  font-size: 0.78rem;
+}
+
+/* No celular o botão ocupa a linha inteira da grade de ações */
+@media (max-width: 750px) {
+  .lista-dia-simples .agenda-acoes-simples .lembrete {
+    grid-column: 1 / -1;
+    align-items: stretch;
+  }
+}

@@ -16,6 +16,7 @@ import Agenda from './pages/Agenda'
 import Configuracoes from './pages/Configuracoes'
 import Catalogo from './pages/Catalogo'
 import Caixa from './pages/Caixa'
+import BotaoLembrete from './components/BotaoLembrete'
 import { useColecaoUsuario } from './hooks/useColecaoUsuario'
 import { STATUS, STATUS_ENCERRADOS } from './services/atendimento'
 import {
@@ -287,6 +288,7 @@ function App() {
                       </div>
                     </div>
 
+                    <BotaoLembrete usuario={usuario} item={item} hoje={hoje} />
                   </div>
                 ))}
 

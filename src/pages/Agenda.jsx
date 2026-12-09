@@ -20,6 +20,12 @@ import {
 } from '../services/catalogo'
 import { STATUS, STATUS_ENCERRADOS } from '../services/atendimento'
 import FechamentoAtendimento from '../components/FechamentoAtendimento'
+import BotaoLembrete from '../components/BotaoLembrete'
+import {
+  formatarTelefone,
+  normalizarTelefone,
+  telefoneValido
+} from '../services/whatsapp'
 
 function obterDataLocal() {
   const agora = new Date()
@@ -73,6 +79,8 @@ function Agenda({
   const dataInicial = agendamentoSelecionadoData || hoje
 
   const [clienteNome, setClienteNome] = useState('')
+  // Telefone digitado (com máscara). Opcional: só serve para o lembrete.
+  const [clienteTelefone, setClienteTelefone] = useState('')
   // Guarda o id do serviço escolhido. Vazio = primeiro da lista.
   const [servicoId, setServicoId] = useState('')
   // Serviço do atendimento em edição, caso ele não esteja mais na lista
@@ -145,6 +153,7 @@ function Agenda({
     setData(novaData)
     setEditandoId(null)
     setClienteNome('')
+    setClienteTelefone('')
     setServicoId('')
     setServicoExtra(null)
     setHorario('')
@@ -156,6 +165,7 @@ function Agenda({
     setData(hoje)
     setEditandoId(null)
     setClienteNome('')
+    setClienteTelefone('')
     setServicoId('')
     setServicoExtra(null)
     setHorario('')
@@ -163,6 +173,7 @@ function Agenda({
 
   function limparFormulario() {
     setClienteNome('')
+    setClienteTelefone('')
     setServicoId('')
     setServicoExtra(null)
     setData(dataVisualizada)
@@ -173,6 +184,7 @@ function Agenda({
   function editarAgendamento(item) {
     setEditandoId(item.id)
     setClienteNome(item.clienteNome || '')
+    setClienteTelefone(formatarTelefone(item.clienteTelefone))
     const todos = servicosCadastrados.length > 0 ? servicosCadastrados : SERVICOS_PADRAO
     const encontrado =
       todos.find((servico) => servico.id === item.servicoId) ||
@@ -270,6 +282,11 @@ function Agenda({
       return
     }
 
+    if (clienteTelefone.trim() && !telefoneValido(clienteTelefone)) {
+      alert('Telefone inválido. Use DDD + número, ex.: (11) 91234-5678.')
+      return
+    }
+
     const agora = new Date()
     const hoje = obterDataLocal()
     const horaAtual = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
@@ -360,6 +377,7 @@ function Agenda({
 
       const dadosAgendamento = {
         clienteNome: clienteNome.trim(),
+        clienteTelefone: normalizarTelefone(clienteTelefone) || null,
         servico: servicoSelecionado.nome,
         servicoId:
           servicoSelecionado.padrao || servicoSelecionado.legado
@@ -382,7 +400,15 @@ function Agenda({
           editandoId
         )
 
-        await updateDoc(referenciaAgendamento, dadosAgendamento)
+        // Mudou o dia ou o horário? O lembrete anterior não vale mais.
+        const mudouHorario =
+          Boolean(original) &&
+          (original.data !== data || original.horario !== horario)
+
+        await updateDoc(referenciaAgendamento, {
+          ...dadosAgendamento,
+          ...(mudouHorario ? { lembreteEm: deleteField() } : {})
+        })
       } else {
         await addDoc(referencia, {
           ...dadosAgendamento,
@@ -453,6 +479,17 @@ function Agenda({
             maxLength={80}
             autoComplete="name"
             required
+          />
+
+          <label htmlFor="clienteTelefone">WhatsApp do cliente (opcional)</label>
+          <input
+            id="clienteTelefone"
+            type="tel"
+            inputMode="tel"
+            placeholder="(11) 91234-5678"
+            value={clienteTelefone}
+            onChange={(e) => setClienteTelefone(formatarTelefone(e.target.value))}
+            autoComplete="tel"
           />
 
           <label htmlFor="servico">Serviço</label>
@@ -557,6 +594,12 @@ function Agenda({
                         {item.valor > 0 && ` · ${formatarPreco(item.valor)}`}
                       </span>
 
+                      {item.clienteTelefone && (
+                        <span className="agenda-duracao">
+                          {formatarTelefone(item.clienteTelefone)}
+                        </span>
+                      )}
+
                       {item.status === STATUS.CONCLUIDO && (
                         <p className="fechamento-resumo">
                           Total recebido: {formatarPreco(item.valorTotal)}
@@ -582,6 +625,7 @@ function Agenda({
                         </button>
                       ) : (
                         <>
+                          <BotaoLembrete usuario={usuario} item={item} hoje={hoje} />
                           <button
                             type="button"
                             className="botao-concluir"
