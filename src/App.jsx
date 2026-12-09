@@ -14,6 +14,8 @@ import { auth, db } from './services/firebase'
 import Login from './pages/Login'
 import Agenda from './pages/Agenda'
 import Configuracoes from './pages/Configuracoes'
+import Catalogo from './pages/Catalogo'
+import { useColecaoUsuario } from './hooks/useColecaoUsuario'
 import './App.css'
 
 function App() {
@@ -25,6 +27,10 @@ function App() {
   const [agendamentos, setAgendamentos] = useState([])
   const [, setAtualizacaoPerfil] = useState(0)
   const [agora, setAgora] = useState(() => new Date())
+
+  // CATÁLOGO: serviços e produtos do cabeleireiro (tempo real)
+  const servicos = useColecaoUsuario(usuario, 'servicos')
+  const produtos = useColecaoUsuario(usuario, 'produtos')
 
   // RELÓGIO
   // Atualiza a hora a cada minuto, para os horários que já passaram
@@ -184,6 +190,18 @@ function App() {
 
           <a
             href="#"
+            className={pagina === 'Catalogo' ? 'ativo' : ''}
+            aria-current={pagina === 'Catalogo' ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault()
+              setPagina('Catalogo')
+            }}
+          >
+            ✂ Serviços e produtos
+          </a>
+
+          <a
+            href="#"
             className={pagina === 'Configuracoes' ? 'ativo' : ''}
             aria-current={pagina === 'Configuracoes' ? 'page' : undefined}
             onClick={(e) => {
@@ -289,9 +307,18 @@ function App() {
           <Agenda
             usuario={usuario}
             agendamentos={agendamentos}
+            servicos={servicos}
             hoje={hoje}
             agendamentoSelecionadoId={agendamentoSelecionadoId}
             agendamentoSelecionadoData={agendamentoSelecionadoData}
+          />
+        )}
+
+        {pagina === 'Catalogo' && (
+          <Catalogo
+            usuario={usuario}
+            servicos={servicos}
+            produtos={produtos}
           />
         )}
 

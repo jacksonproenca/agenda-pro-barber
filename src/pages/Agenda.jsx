@@ -12,6 +12,11 @@ import {
 } from 'firebase/firestore'
 
 import { db } from '../services/firebase'
+import {
+  SERVICOS_PADRAO,
+  duracaoDoAgendamento,
+  formatarPreco
+} from '../services/catalogo'
 
 function obterDataLocal() {
   const agora = new Date()
@@ -56,6 +61,7 @@ function diferencaEmDias(dataBase, dataComparada) {
 function Agenda({
   usuario,
   agendamentos = [],
+  servicos: servicosCadastrados = [],
   agendamentoSelecionadoId,
   agendamentoSelecionadoData,
   hoje = obterDataLocal()
@@ -63,7 +69,11 @@ function Agenda({
   const dataInicial = agendamentoSelecionadoData || hoje
 
   const [clienteNome, setClienteNome] = useState('')
-  const [servico, setServico] = useState('Corte masculino')
+  // Guarda o id do serviço escolhido. Vazio = primeiro da lista.
+  const [servicoId, setServicoId] = useState('')
+  // Serviço do atendimento em edição, caso ele não esteja mais na lista
+  // (desativado ou criado antes do cadastro de serviços existir).
+  const [servicoExtra, setServicoExtra] = useState(null)
   const [data, setData] = useState(dataInicial)
   const [horario, setHorario] = useState('')
   const [dataVisualizada, setDataVisualizada] = useState(dataInicial)
@@ -84,11 +94,18 @@ function Agenda({
     }
   }
 
-  const servicos = {
-    'Corte masculino': 60,
-    'Barba': 30,
-    'Corte + Barba': 90
-  }
+  // SERVIÇOS DISPONÍVEIS NO FORMULÁRIO
+  // Sem nenhum serviço cadastrado, usa os 3 padrões de antes.
+  const servicosBase = servicosCadastrados.length > 0
+    ? servicosCadastrados.filter((item) => item.ativo !== false)
+    : SERVICOS_PADRAO
+
+  const opcoesServico = servicoExtra && !servicosBase.some((item) => item.id === servicoExtra.id)
+    ? [servicoExtra, ...servicosBase]
+    : servicosBase
+
+  const servicoSelecionado =
+    opcoesServico.find((item) => item.id === servicoId) || opcoesServico[0]
 
   const agendamentosDoDia = agendamentos
     .filter(
@@ -122,7 +139,8 @@ function Agenda({
     setData(novaData)
     setEditandoId(null)
     setClienteNome('')
-    setServico('Corte masculino')
+    setServicoId('')
+    setServicoExtra(null)
     setHorario('')
   }
 
@@ -132,13 +150,15 @@ function Agenda({
     setData(hoje)
     setEditandoId(null)
     setClienteNome('')
-    setServico('Corte masculino')
+    setServicoId('')
+    setServicoExtra(null)
     setHorario('')
   }
 
   function limparFormulario() {
     setClienteNome('')
-    setServico('Corte masculino')
+    setServicoId('')
+    setServicoExtra(null)
     setData(dataVisualizada)
     setHorario('')
     setEditandoId(null)
@@ -147,7 +167,20 @@ function Agenda({
   function editarAgendamento(item) {
     setEditandoId(item.id)
     setClienteNome(item.clienteNome || '')
-    setServico(item.servico || 'Corte masculino')
+    const todos = servicosCadastrados.length > 0 ? servicosCadastrados : SERVICOS_PADRAO
+    const encontrado =
+      todos.find((servico) => servico.id === item.servicoId) ||
+      todos.find((servico) => servico.nome === item.servico) ||
+      {
+        id: 'legado',
+        legado: true,
+        nome: item.servico || 'Serviço',
+        duracao: duracaoDoAgendamento(item),
+        preco: item.valor ?? 0
+      }
+
+    setServicoExtra(encontrado)
+    setServicoId(encontrado.id)
     setData(item.data || dataVisualizada)
     setDataVisualizada(item.data || dataVisualizada)
     setHorario(item.horario || '')
@@ -196,7 +229,31 @@ function Agenda({
       return
     }
 
-    const duracao = servicos[servico]
+    if (!servicoSelecionado) {
+      alert('Cadastre ao menos um serviço em "Serviços e produtos".')
+      return
+    }
+
+    // Ao editar sem trocar de serviço, mantém a duração e o valor que o
+    // atendimento já tinha, mesmo que o preço do serviço tenha mudado depois.
+    const original = editandoId
+      ? agendamentos.find((item) => item.id === editandoId)
+      : null
+
+    const mesmoServico = Boolean(original) && (
+      original.servicoId
+        ? original.servicoId === servicoSelecionado.id
+        : original.servico === servicoSelecionado.nome
+    )
+
+    const duracao = mesmoServico
+      ? duracaoDoAgendamento(original)
+      : servicoSelecionado.duracao
+
+    const valor = mesmoServico && typeof original.valor === 'number'
+      ? original.valor
+      : servicoSelecionado.preco
+
     const inicioNovo = Number(horario.slice(0, 2)) * 60 + Number(horario.slice(3, 5))
     const fimNovo = inicioNovo + duracao
     setSalvando(true)
@@ -239,8 +296,7 @@ function Agenda({
           Number(existente.horario.slice(0, 2)) * 60 +
           Number(existente.horario.slice(3, 5))
 
-        const duracaoExistente =
-          servicos[existente.servico] || existente.duracao || 60
+        const duracaoExistente = duracaoDoAgendamento(existente)
 
         const fimExistente = inicioExistente + duracaoExistente
 
@@ -254,10 +310,15 @@ function Agenda({
 
       const dadosAgendamento = {
         clienteNome: clienteNome.trim(),
-        servico,
+        servico: servicoSelecionado.nome,
+        servicoId:
+          servicoSelecionado.padrao || servicoSelecionado.legado
+            ? null
+            : servicoSelecionado.id,
         data,
         horario,
         duracao,
+        valor,
         status: 'Confirmado'
       }
 
@@ -347,12 +408,13 @@ function Agenda({
           <label htmlFor="servico">Serviço</label>
           <select
             id="servico"
-            value={servico}
-            onChange={(e) => setServico(e.target.value)}
+            value={servicoSelecionado?.id || ''}
+            onChange={(e) => setServicoId(e.target.value)}
           >
-            {Object.keys(servicos).map((nome) => (
-              <option key={nome} value={nome}>
-                {nome} — {servicos[nome]} min
+            {opcoesServico.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.nome} — {item.duracao} min
+                {item.preco > 0 ? ` — ${formatarPreco(item.preco)}` : ''}
               </option>
             ))}
           </select>
@@ -425,7 +487,8 @@ function Agenda({
                   <h3>{item.clienteNome}</h3>
                   <p className="servico-card">{item.servico}</p>
                   <span className="agenda-duracao">
-                    {item.duracao || servicos[item.servico] || 60} minutos
+                    {duracaoDoAgendamento(item)} minutos
+                    {item.valor > 0 && ` · ${formatarPreco(item.valor)}`}
                   </span>
                 </div>
 
