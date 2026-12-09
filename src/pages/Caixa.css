@@ -1,0 +1,242 @@
+/* Tela do caixa. Mesma paleta do restante do sistema. */
+
+.caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- Período ---------- */
+
+.caixa-periodo {
+  background: #1d1d1d;
+  border: 1px solid #333333;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.caixa-abas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.caixa-abas button,
+.caixa-navegacao > button {
+  min-height: 44px;
+  border: 1px solid #5a4720;
+  border-radius: 8px;
+  background: #2b2417;
+  color: #e5b85c;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.caixa-abas button:not(.caixa-aba-ativa):hover,
+.caixa-navegacao > button:hover {
+  background: #3a3019;
+}
+
+.caixa-abas .caixa-aba-ativa {
+  background: #d6a84f;
+  border-color: #d6a84f;
+  color: #171717;
+}
+
+.caixa-navegacao {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+}
+
+.caixa-titulo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.caixa-titulo strong {
+  color: #e5b85c;
+  font-size: 18px;
+}
+
+/* Só a primeira letra em maiúscula: "Quarta-feira, 09 de dezembro de 2026" */
+.caixa-titulo strong::first-letter {
+  text-transform: uppercase;
+}
+
+.caixa-voltar-hoje {
+  border: 1px solid #5a4720;
+  border-radius: 8px;
+  background: transparent;
+  color: #e5b85c;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.caixa-voltar-hoje:hover {
+  background: #2b2417;
+}
+
+/* ---------- Cartões de resumo ---------- */
+
+.caixa-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.caixa-cartao {
+  background: #242424;
+  border: 1px solid #383838;
+  border-left: 4px solid #d9aa45;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.caixa-cartao span {
+  color: #aaaaaa;
+  font-size: 13px;
+}
+
+.caixa-cartao strong {
+  color: #ffffff;
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.caixa-cartao small {
+  color: #999999;
+  font-size: 12px;
+}
+
+.caixa-destaque {
+  border-left-color: #75d69b;
+  background: #1c2a23;
+}
+
+.caixa-destaque strong {
+  color: #75d69b;
+  font-size: 30px;
+}
+
+.caixa-vazio {
+  color: #999999;
+  background: #1d1d1d;
+  border: 1px dashed #444444;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* ---------- Blocos (por dia, serviços, produtos) ---------- */
+
+.caixa-bloco {
+  background: #1d1d1d;
+  border: 1px solid #333333;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.caixa-bloco h2 {
+  font-size: 17px;
+  margin-bottom: 14px;
+}
+
+.caixa-lista,
+.caixa-dias {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.caixa-lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #242424;
+  border: 1px solid #383838;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.caixa-lista small,
+.caixa-dia-valor small {
+  display: block;
+  color: #d9aa45;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.caixa-lista strong {
+  color: #75d69b;
+  white-space: nowrap;
+}
+
+.caixa-dias li {
+  display: grid;
+  grid-template-columns: 92px 1fr 110px;
+  align-items: center;
+  gap: 12px;
+}
+
+.caixa-dia-nome {
+  color: #cccccc;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+.caixa-barra {
+  height: 14px;
+  background: #2b2b2b;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.caixa-barra div {
+  height: 100%;
+  min-width: 3px;
+  background: linear-gradient(90deg, #d6a84f, #75d69b);
+  border-radius: 7px;
+}
+
+.caixa-dia-valor {
+  text-align: right;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+@media (max-width: 600px) {
+  .caixa-periodo {
+    padding: 14px;
+  }
+
+  .caixa-bloco {
+    padding: 16px;
+  }
+
+  .caixa-titulo strong {
+    font-size: 16px;
+  }
+
+  .caixa-dias li {
+    grid-template-columns: 70px 1fr 92px;
+    gap: 8px;
+  }
+}

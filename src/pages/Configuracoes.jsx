@@ -8,7 +8,7 @@ import {
   EmailAuthProvider
 } from 'firebase/auth'
 
-function Configuracoes({ usuario, aoAtualizar }) {
+function Configuracoes({ usuario, aoAtualizar, aoSair }) {
   const [nome, setNome] = useState(usuario.displayName || '')
 
   const [senhaAtual, setSenhaAtual] = useState('')
@@ -247,6 +247,24 @@ function Configuracoes({ usuario, aoAtualizar }) {
           </button>
 
         </form>
+
+      </section>
+
+      {/* SESSÃO
+          No celular o botão Sair não fica mais na barra inferior; ele aparece aqui. */}
+
+      <section className="configuracoes-card configuracoes-sessao">
+
+        <h2>Sessão</h2>
+        <p>Conectado como {usuario.email}.</p>
+
+        <button
+          type="button"
+          className="botao-sair"
+          onClick={aoSair}
+        >
+          ↪ Sair do sistema
+        </button>
 
       </section>
 

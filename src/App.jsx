@@ -15,9 +15,27 @@ import Login from './pages/Login'
 import Agenda from './pages/Agenda'
 import Configuracoes from './pages/Configuracoes'
 import Catalogo from './pages/Catalogo'
+import Caixa from './pages/Caixa'
 import { useColecaoUsuario } from './hooks/useColecaoUsuario'
 import { STATUS, STATUS_ENCERRADOS } from './services/atendimento'
+import {
+  IconeAgenda,
+  IconeAgendar,
+  IconeCaixa,
+  IconeServicos,
+  IconeConfiguracoes
+} from './components/IconesMenu'
 import './App.css'
+import './mobile-app.css'
+
+// Itens do menu. No celular aparece o nome curto (cabe na barra inferior).
+const ITENS_MENU = [
+  { pagina: 'Agenda', icone: <IconeAgenda />, longo: 'Agenda', curto: 'Agenda' },
+  { pagina: 'Agendar horário', icone: <IconeAgendar />, longo: 'Agendar horário', curto: 'Agendar' },
+  { pagina: 'Caixa', icone: <IconeCaixa />, longo: 'Caixa', curto: 'Caixa' },
+  { pagina: 'Catalogo', icone: <IconeServicos />, longo: 'Serviços e produtos', curto: 'Serviços' },
+  { pagina: 'Configuracoes', icone: <IconeConfiguracoes />, longo: 'Configurações', curto: 'Ajustes' }
+]
 
 function App() {
   const [usuario, setUsuario] = useState(null)
@@ -166,53 +184,29 @@ function App() {
         <p className="subtitulo">BARBER</p>
 
         <nav>
-          <a
-            href="#"
-            className={pagina === 'Agenda' ? 'ativo' : ''}
-            aria-current={pagina === 'Agenda' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault()
-              setPagina('Agenda')
-            }}
-          >
-            ▦ Agenda
-          </a>
+          {ITENS_MENU.map((item) => (
+            <a
+              key={item.pagina}
+              href="#"
+              className={pagina === item.pagina ? 'ativo' : ''}
+              aria-current={pagina === item.pagina ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                setPagina(item.pagina)
+              }}
+            >
+              <span className="menu-icone">{item.icone}</span>
 
-          <a
-            href="#"
-            className={pagina === 'Agendar horário' ? 'ativo' : ''}
-            aria-current={pagina === 'Agendar horário' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault()
-              setPagina('Agendar horário')
-            }}
-          >
-            ▣ Agendar horário
-          </a>
-
-          <a
-            href="#"
-            className={pagina === 'Catalogo' ? 'ativo' : ''}
-            aria-current={pagina === 'Catalogo' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault()
-              setPagina('Catalogo')
-            }}
-          >
-            ✂ Serviços e produtos
-          </a>
-
-          <a
-            href="#"
-            className={pagina === 'Configuracoes' ? 'ativo' : ''}
-            aria-current={pagina === 'Configuracoes' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault()
-              setPagina('Configuracoes')
-            }}
-          >
-            ⚙ Configurações
-          </a>
+              {item.curto === item.longo ? (
+                <span>{item.longo}</span>
+              ) : (
+                <>
+                  <span className="rotulo-computador">{item.longo}</span>
+                  <span className="rotulo-celular">{item.curto}</span>
+                </>
+              )}
+            </a>
+          ))}
         </nav>
 
         <div className="rodape-menu">
@@ -317,6 +311,13 @@ function App() {
           />
         )}
 
+        {pagina === 'Caixa' && (
+          <Caixa
+            agendamentos={agendamentos}
+            hoje={hoje}
+          />
+        )}
+
         {pagina === 'Catalogo' && (
           <Catalogo
             usuario={usuario}
@@ -329,6 +330,7 @@ function App() {
           <Configuracoes
             usuario={usuario}
             aoAtualizar={atualizarPerfil}
+            aoSair={sair}
           />
         )}
 

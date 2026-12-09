@@ -1,0 +1,135 @@
+/* =========================================================
+   FORMATO DE APLICATIVO
+   Ícones do menu + barra de navegação inferior no celular.
+   Fica depois do App.css e só sobrescreve o necessário.
+========================================================= */
+
+/* Ícones no menu (computador): ao lado do texto, como era antes com os símbolos */
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-icone {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.menu-icone svg {
+  width: 20px;
+  height: 20px;
+}
+
+.rotulo-celular {
+  display: none;
+}
+
+/* Botão Sair dentro de Configurações: só aparece no celular */
+.configuracoes-card.configuracoes-sessao {
+  display: none;
+}
+
+/* Toque como em aplicativo: sem "flash" azul e sem atraso de duplo toque */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+/* ---------- CELULAR E TABLET PEQUENO ---------- */
+
+@media (max-width: 750px) {
+  .sistema .sidebar {
+    display: block;
+    min-height: 0;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: #171717;
+    border-top: 1px solid #383838;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Perfil e Sair saem da barra (o Sair passa para Configurações) */
+  .sistema .sidebar .rodape-menu {
+    display: none !important;
+  }
+
+  .sistema .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .sistema .sidebar nav a,
+  .sistema .sidebar nav a:not(.ativo) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    background: transparent;
+    color: #9a9a9a;
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: background 0.15s, color 0.15s, transform 0.1s;
+  }
+
+  .sistema .sidebar nav a.ativo {
+    background: #2b2417;
+    color: #e5b85c;
+    font-weight: bold;
+  }
+
+  /* Feedback ao tocar */
+  .sistema .sidebar nav a:active {
+    transform: scale(0.94);
+  }
+
+  .menu-icone svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .rotulo-computador {
+    display: none;
+  }
+
+  .rotulo-celular {
+    display: inline;
+  }
+
+  /* Espaço no fim da página para a barra inferior não cobrir o conteúdo */
+  .sistema .conteudo {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .configuracoes-card.configuracoes-sessao {
+    display: block;
+  }
+
+  .configuracoes-sessao .botao-sair {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .sistema .sidebar nav a,
+  .sistema .sidebar nav a:not(.ativo) {
+    font-size: 10px;
+  }
+}
