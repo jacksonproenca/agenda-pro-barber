@@ -64,28 +64,11 @@ function diferencaEmDias(dataBase, dataComparada) {
   return Math.round((comparada - base) / 86400000)
 }
 
-// Horários oferecidos no agendamento: de 30 em 30 minutos, das 00:00 às 23:30 (24 horas).
-// Uma lista funciona igual em qualquer navegador; o campo de hora do Safari
+// O horário é escolhido em duas listas, hora e minuto, com qualquer minuto.
+// Listas funcionam igual em qualquer navegador; o campo de hora do Safari
 // no Mac não abre seletor e parecia travado.
-const PRIMEIRO_HORARIO = 0
-const ULTIMO_HORARIO = 23 * 60 + 30
-const INTERVALO_HORARIOS = 30
-
-function opcoesHorario(data, hoje, horarioAtual) {
-  const agora = new Date()
-  const minutosAgora = agora.getHours() * 60 + agora.getMinutes()
-  const lista = []
-  for (let m = PRIMEIRO_HORARIO; m <= ULTIMO_HORARIO; m += INTERVALO_HORARIOS) {
-    if (data === hoje && m <= minutosAgora) continue
-    lista.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
-  }
-  // Ao editar um atendimento antigo fora da grade (ex.: 09:15), mantém o horário dele.
-  if (horarioAtual && !lista.includes(horarioAtual)) {
-    lista.push(horarioAtual)
-    lista.sort()
-  }
-  return lista
-}
+const OPCOES_HORA = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
+const OPCOES_MINUTO = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
 
 // A lista de agendamentos vem do App (um único listener do Firestore).
 // O componente é montado de novo a cada vez que a tela é aberta, então a
@@ -543,19 +526,38 @@ function Agenda({
           />
 
           <label htmlFor="horario">Horário</label>
-          <select
-            id="horario"
-            value={horario}
-            onChange={(e) => setHorario(e.target.value)}
-            required
-          >
-            <option value="">Escolha o horário</option>
-            {opcoesHorario(data, hoje, horario).map((h) => (
-              <option key={h} value={h}>
-                {h}
-              </option>
-            ))}
-          </select>
+          <div className="campo-horario">
+            <select
+              id="horario"
+              aria-label="Hora"
+              value={horario.slice(0, 2)}
+              onChange={(e) => {
+                const hora = e.target.value
+                setHorario(hora ? `${hora}:${horario.slice(3, 5) || '00'}` : '')
+              }}
+              required
+            >
+              <option value="">Hora</option>
+              {OPCOES_HORA.map((h) => (
+                <option key={h} value={h}>
+                  {h}h
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Minuto"
+              value={horario.slice(3, 5)}
+              onChange={(e) => setHorario(`${horario.slice(0, 2)}:${e.target.value}`)}
+              disabled={!horario}
+            >
+              {!horario && <option value="">Min</option>}
+              {OPCOES_MINUTO.map((m) => (
+                <option key={m} value={m}>
+                  {m} min
+                </option>
+              ))}
+            </select>
+          </div>
 
           <button type="submit" className="botao botao-salvar-simples" disabled={salvando}>
             {salvando

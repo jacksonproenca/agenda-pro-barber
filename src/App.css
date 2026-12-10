@@ -1966,3 +1966,14 @@ body {
     font-size: 16px;
   }
 }
+
+/* Horário do agendamento: hora e minuto lado a lado */
+.campo-horario {
+  display: flex;
+  gap: 10px;
+}
+
+.campo-horario select {
+  flex: 1;
+  min-width: 0;
+}
