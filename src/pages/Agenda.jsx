@@ -64,11 +64,11 @@ function diferencaEmDias(dataBase, dataComparada) {
   return Math.round((comparada - base) / 86400000)
 }
 
-// Horários oferecidos no agendamento: de 30 em 30 minutos, das 07:00 às 21:30.
+// Horários oferecidos no agendamento: de 30 em 30 minutos, das 00:00 às 23:30 (24 horas).
 // Uma lista funciona igual em qualquer navegador; o campo de hora do Safari
 // no Mac não abre seletor e parecia travado.
-const PRIMEIRO_HORARIO = 7 * 60
-const ULTIMO_HORARIO = 21 * 60 + 30
+const PRIMEIRO_HORARIO = 0
+const ULTIMO_HORARIO = 23 * 60 + 30
 const INTERVALO_HORARIOS = 30
 
 function opcoesHorario(data, hoje, horarioAtual) {
