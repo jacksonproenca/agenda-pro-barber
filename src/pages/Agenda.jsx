@@ -64,6 +64,29 @@ function diferencaEmDias(dataBase, dataComparada) {
   return Math.round((comparada - base) / 86400000)
 }
 
+// Horários oferecidos no agendamento: de 30 em 30 minutos, das 07:00 às 21:30.
+// Uma lista funciona igual em qualquer navegador; o campo de hora do Safari
+// no Mac não abre seletor e parecia travado.
+const PRIMEIRO_HORARIO = 7 * 60
+const ULTIMO_HORARIO = 21 * 60 + 30
+const INTERVALO_HORARIOS = 30
+
+function opcoesHorario(data, hoje, horarioAtual) {
+  const agora = new Date()
+  const minutosAgora = agora.getHours() * 60 + agora.getMinutes()
+  const lista = []
+  for (let m = PRIMEIRO_HORARIO; m <= ULTIMO_HORARIO; m += INTERVALO_HORARIOS) {
+    if (data === hoje && m <= minutosAgora) continue
+    lista.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  }
+  // Ao editar um atendimento antigo fora da grade (ex.: 09:15), mantém o horário dele.
+  if (horarioAtual && !lista.includes(horarioAtual)) {
+    lista.push(horarioAtual)
+    lista.sort()
+  }
+  return lista
+}
+
 // A lista de agendamentos vem do App (um único listener do Firestore).
 // O componente é montado de novo a cada vez que a tela é aberta, então a
 // data inicial já vem certa: a do atendimento escolhido ou a de hoje.
@@ -520,14 +543,19 @@ function Agenda({
           />
 
           <label htmlFor="horario">Horário</label>
-          <input
+          <select
             id="horario"
-            type="time"
-            step="60"
             value={horario}
             onChange={(e) => setHorario(e.target.value)}
             required
-          />
+          >
+            <option value="">Escolha o horário</option>
+            {opcoesHorario(data, hoje, horario).map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
 
           <button type="submit" className="botao botao-salvar-simples" disabled={salvando}>
             {salvando
