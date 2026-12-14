@@ -21,6 +21,8 @@ import {
 import { STATUS, STATUS_ENCERRADOS } from '../services/atendimento'
 import FechamentoAtendimento from '../components/FechamentoAtendimento'
 import BotaoLembrete from '../components/BotaoLembrete'
+import BotaoVoz from '../components/BotaoVoz'
+import { interpretarAgendamentoPorVoz } from '../services/agendamentoPorVoz'
 import {
   formatarTelefone,
   normalizarTelefone,
@@ -209,6 +211,38 @@ function Agenda({
     setDataVisualizada(item.data || dataVisualizada)
     setHorario(item.horario || '')
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // AGENDAR POR VOZ: preenche o formulário com o que foi entendido da fala.
+  // Não salva sozinho: o barbeiro confere e toca em Salvar.
+  // Devolve o que não foi entendido, para o botão avisar.
+  function preencherPorVoz(texto) {
+    const entendido = interpretarAgendamentoPorVoz(texto, {
+      hoje: obterDataLocal(),
+      servicos: servicosBase
+    })
+
+    const faltando = []
+
+    if (entendido.clienteNome) setClienteNome(entendido.clienteNome)
+    else faltando.push('nome do cliente')
+
+    if (entendido.clienteTelefone) {
+      setClienteTelefone(formatarTelefone(entendido.clienteTelefone))
+    }
+
+    if (entendido.servico) setServicoId(entendido.servico.id)
+    else faltando.push('serviço')
+
+    if (entendido.data) {
+      setData(entendido.data)
+      setDataVisualizada(entendido.data)
+    }
+
+    if (entendido.horario) setHorario(entendido.horario)
+    else faltando.push('horário')
+
+    return faltando
   }
 
   // CONCLUIR: abre o painel de fechamento embaixo do atendimento.
@@ -473,6 +507,10 @@ function Agenda({
 
       <section className="cadastro cadastro-simples">
         <h2>{editandoId ? 'Editar atendimento' : 'Novo atendimento'}</h2>
+
+        {!editandoId && (
+          <BotaoVoz aoReconhecer={preencherPorVoz} desativado={salvando} />
+        )}
 
         <form onSubmit={salvarAgendamento}>
           <label htmlFor="clienteNome">Nome do cliente</label>
