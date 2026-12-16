@@ -6,6 +6,7 @@
 
 [![Acessar o sistema](https://img.shields.io/badge/Acessar-agenda--pro--barber-d6a84f?style=for-the-badge)](https://agenda-pro-barber-eta.vercel.app/)
 
+[![CI](https://github.com/jacksonproenca/agenda-pro-barber/actions/workflows/ci.yml/badge.svg)](https://github.com/jacksonproenca/agenda-pro-barber/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-ffca28?logo=firebase&logoColor=black)
@@ -78,15 +79,18 @@ O sistema já é usado por barbeiros reais, e as funcionalidades nasceram das su
 | [Firebase Authentication](https://firebase.google.com/docs/auth) | Login de usuários |
 | [Cloud Firestore](https://firebase.google.com/docs/firestore) | Banco de dados em tempo real |
 | [Vercel](https://vercel.com/) | Hospedagem e deploy automático |
+| Vitest e Testing Library | Testes das regras de negócio e da tela da agenda |
 | ESLint | Padronização do código |
+| GitHub Actions | Lint, testes e build a cada push |
 
 ## 🗂️ Estrutura do projeto
 
 ```text
 src/
 ├── pages/         # Telas: Agenda, Caixa, Catalogo, Configuracoes, Login
-├── components/    # Componentes: fechamento, botão de lembrete, ícones, login Google
-├── services/      # Regras de negócio puras (caixa, atendimento, catálogo, whatsapp) e Firebase
+├── components/    # Componentes: cartão do atendimento, seletor de horário, fechamento, voz...
+├── services/      # Regras de negócio puras (caixa, conflitos, datas, whatsapp, voz)
+│                  # e acesso ao Firebase (agendamentos)
 ├── hooks/         # useColecaoUsuario (leitura em tempo real do Firestore)
 ├── App.jsx        # Navegação, menu e carregamento dos dados
 └── *.css          # Estilos globais e do formato de aplicativo
@@ -95,7 +99,15 @@ docs/images/       # Capturas de tela
 firestore.rules    # Regras de segurança do banco
 ```
 
-As regras de negócio (cálculos do caixa, telefone, mensagem do lembrete) ficam em funções puras na pasta `services/`, separadas da interface, o que facilita testar e manter.
+As regras de negócio (cálculos do caixa, conflito de horários, telefone, mensagem do lembrete) ficam em funções puras na pasta `services/`, separadas da interface. Os testes ficam ao lado de cada arquivo (`*.test.js`).
+
+## 🧪 Testes
+
+```bash
+npm test
+```
+
+Cobrem o fechamento do caixa, o conflito de horários (inclusive na virada da meia-noite), o lembrete por WhatsApp, o agendamento por voz e a tela da agenda. Não precisam de internet nem do Firebase.
 
 ## 🗃️ Modelo de dados
 
@@ -147,6 +159,7 @@ O arquivo `src/services/firebase.js` aponta para o projeto Firebase do autor. Pa
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Gera a versão de produção em `dist/` |
 | `npm run preview` | Visualiza a versão de produção localmente |
+| `npm test` | Roda os testes uma vez |
 | `npm run lint` | Verifica o código com ESLint |
 
 ## 📲 Instalar como aplicativo
@@ -163,7 +176,7 @@ O arquivo `src/services/firebase.js` aponta para o projeto Firebase do autor. Pa
 
 ## 👨‍💻 Autor
 
-Desenvolvido por **Jackson Almeida** como projeto prático com React, JavaScript e Firebase.
+Desenvolvido por **Jackson Proenca** como projeto prático com React, JavaScript e Firebase.
 
 [![GitHub](https://img.shields.io/badge/GitHub-jacksonproenca-181717?logo=github)](https://github.com/jacksonproenca)
 

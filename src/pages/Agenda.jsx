@@ -1,76 +1,31 @@
 import { useState, useEffect, Fragment } from 'react'
 
 import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  serverTimestamp,
-  doc,
-  updateDoc,
-  deleteField
-} from 'firebase/firestore'
-
-import { db } from '../services/firebase'
+  atualizarAgendamento,
+  buscarAgendamentosProximos,
+  cancelarAgendamento,
+  criarAgendamento,
+  reabrirAgendamento,
+  registrarFalta
+} from '../services/agendamentos'
+import { STATUS_ENCERRADOS } from '../services/atendimento'
 import {
   SERVICOS_PADRAO,
   duracaoDoAgendamento,
   formatarPreco
 } from '../services/catalogo'
-import { STATUS, STATUS_ENCERRADOS } from '../services/atendimento'
-import FechamentoAtendimento from '../components/FechamentoAtendimento'
-import BotaoLembrete from '../components/BotaoLembrete'
-import BotaoVoz from '../components/BotaoVoz'
+import { temConflito } from '../services/conflitos'
+import { formatarData, obterDataLocal, somarDias } from '../services/datas'
 import { interpretarAgendamentoPorVoz } from '../services/agendamentoPorVoz'
 import {
   formatarTelefone,
   normalizarTelefone,
   telefoneValido
 } from '../services/whatsapp'
-
-function obterDataLocal() {
-  const agora = new Date()
-  const ano = agora.getFullYear()
-  const mes = String(agora.getMonth() + 1).padStart(2, '0')
-  const dia = String(agora.getDate()).padStart(2, '0')
-  return `${ano}-${mes}-${dia}`
-}
-
-function formatarData(valor) {
-  if (!valor) return ''
-  return new Date(`${valor}T12:00:00`).toLocaleDateString('pt-BR', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric'
-  })
-}
-
-function somarDias(valor, quantidade) {
-  const data = new Date(`${valor}T12:00:00`)
-  data.setDate(data.getDate() + quantidade)
-
-  return [
-    data.getFullYear(),
-    String(data.getMonth() + 1).padStart(2, '0'),
-    String(data.getDate()).padStart(2, '0')
-  ].join('-')
-}
-
-function diferencaEmDias(dataBase, dataComparada) {
-  const [anoBase, mesBase, diaBase] = dataBase.split('-').map(Number)
-  const [anoComp, mesComp, diaComp] = dataComparada.split('-').map(Number)
-  const base = Date.UTC(anoBase, mesBase - 1, diaBase)
-  const comparada = Date.UTC(anoComp, mesComp - 1, diaComp)
-  return Math.round((comparada - base) / 86400000)
-}
-
-// O horário é escolhido em duas listas, hora e minuto, com qualquer minuto.
-// Listas funcionam igual em qualquer navegador; o campo de hora do Safari
-// no Mac não abre seletor e parecia travado.
-const OPCOES_HORA = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
-const OPCOES_MINUTO = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
+import BotaoVoz from '../components/BotaoVoz'
+import CartaoAgendamento from '../components/CartaoAgendamento'
+import FechamentoAtendimento from '../components/FechamentoAtendimento'
+import SeletorHorario from '../components/SeletorHorario'
 
 // A lista de agendamentos vem do App (um único listener do Firestore).
 // O componente é montado de novo a cada vez que a tela é aberta, então a
@@ -257,11 +212,7 @@ function Agenda({
     if (!window.confirm(`Marcar que ${item.clienteNome} faltou?`)) return
 
     try {
-      await updateDoc(doc(db, 'usuarios', usuario.uid, 'agendamentos', item.id), {
-        status: STATUS.FALTOU,
-        valorTotal: 0,
-        faltouEm: serverTimestamp()
-      })
+      await registrarFalta(usuario.uid, item.id)
 
       if (editandoId === item.id) limparFormulario()
     } catch (error) {
@@ -275,33 +226,18 @@ function Agenda({
     if (!window.confirm('Reabrir este atendimento? O fechamento será apagado.')) return
 
     try {
-      await updateDoc(doc(db, 'usuarios', usuario.uid, 'agendamentos', item.id), {
-        status: STATUS.CONFIRMADO,
-        valorServico: deleteField(),
-        produtos: deleteField(),
-        valorTotal: deleteField(),
-        concluidoEm: deleteField(),
-        faltouEm: deleteField()
-      })
+      await reabrirAgendamento(usuario.uid, item.id)
     } catch (error) {
       console.error('Erro ao reabrir:', error)
       alert('Não foi possível reabrir o atendimento.')
     }
   }
 
-  async function cancelarAgendamento(id) {
+  async function cancelarAtendimento(id) {
     if (!window.confirm('Deseja cancelar este agendamento?')) return
 
     try {
-      const referencia = doc(
-        db,
-        'usuarios',
-        usuario.uid,
-        'agendamentos',
-        id
-      )
-
-      await updateDoc(referencia, { status: 'Cancelado' })
+      await cancelarAgendamento(usuario.uid, id)
 
       // Se este atendimento estava aberto para edição, fecha o formulário,
       // senão salvar depois o deixaria "Confirmado" de novo.
@@ -361,56 +297,12 @@ function Agenda({
       ? original.valor
       : servicoSelecionado.preco
 
-    const inicioNovo = Number(horario.slice(0, 2)) * 60 + Number(horario.slice(3, 5))
-    const fimNovo = inicioNovo + duracao
     setSalvando(true)
 
     try {
-      const referencia = collection(
-        db,
-        'usuarios',
-        usuario.uid,
-        'agendamentos'
-      )
+      const proximos = await buscarAgendamentosProximos(usuario.uid, data)
 
-      // Consulta o dia anterior, o dia escolhido e o dia seguinte para
-      // impedir conflitos mesmo quando um atendimento atravessa a meia-noite.
-      const datasVerificadas = [
-        somarDias(data, -1),
-        data,
-        somarDias(data, 1)
-      ]
-
-      const resultados = await Promise.all(
-        datasVerificadas.map((dia) =>
-          getDocs(query(referencia, where('data', '==', dia)))
-        )
-      )
-
-      const agendamentosVerificados = resultados.flatMap(
-        (resultado) => resultado.docs
-      )
-
-      const conflito = agendamentosVerificados.some((documento) => {
-        const existente = documento.data()
-
-        if (documento.id === editandoId) return false
-        if (existente.status === 'Cancelado' || !existente.horario || !existente.data) return false
-
-        const deslocamentoDia = diferencaEmDias(data, existente.data)
-        const inicioExistente =
-          deslocamentoDia * 1440 +
-          Number(existente.horario.slice(0, 2)) * 60 +
-          Number(existente.horario.slice(3, 5))
-
-        const duracaoExistente = duracaoDoAgendamento(existente)
-
-        const fimExistente = inicioExistente + duracaoExistente
-
-        return inicioNovo < fimExistente && fimNovo > inicioExistente
-      })
-
-      if (conflito) {
+      if (temConflito({ data, horario, duracao }, proximos, editandoId)) {
         alert('Este horário já está ocupado!')
         return
       }
@@ -432,29 +324,15 @@ function Agenda({
       const estavaEditando = Boolean(editandoId)
 
       if (editandoId) {
-        const referenciaAgendamento = doc(
-          db,
-          'usuarios',
-          usuario.uid,
-          'agendamentos',
-          editandoId
-        )
-
-        // Mudou o dia ou o horário? O lembrete anterior não vale mais.
         const mudouHorario =
           Boolean(original) &&
           (original.data !== data || original.horario !== horario)
 
-        await updateDoc(referenciaAgendamento, {
-          ...dadosAgendamento,
-          ...(mudouHorario ? { lembreteEm: deleteField() } : {})
+        await atualizarAgendamento(usuario.uid, editandoId, dadosAgendamento, {
+          apagarLembrete: mudouHorario
         })
       } else {
-        await addDoc(referencia, {
-          ...dadosAgendamento,
-          status: STATUS.CONFIRMADO,
-          criadoEm: serverTimestamp()
-        })
+        await criarAgendamento(usuario.uid, dadosAgendamento)
       }
 
       setDataVisualizada(data)
@@ -564,38 +442,7 @@ function Agenda({
           />
 
           <label htmlFor="horario">Horário</label>
-          <div className="campo-horario">
-            <select
-              id="horario"
-              aria-label="Hora"
-              value={horario.slice(0, 2)}
-              onChange={(e) => {
-                const hora = e.target.value
-                setHorario(hora ? `${hora}:${horario.slice(3, 5) || '00'}` : '')
-              }}
-              required
-            >
-              <option value="">Hora</option>
-              {OPCOES_HORA.map((h) => (
-                <option key={h} value={h}>
-                  {h}h
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Minuto"
-              value={horario.slice(3, 5)}
-              onChange={(e) => setHorario(`${horario.slice(0, 2)}:${e.target.value}`)}
-              disabled={!horario}
-            >
-              {!horario && <option value="">Min</option>}
-              {OPCOES_MINUTO.map((m) => (
-                <option key={m} value={m}>
-                  {m} min
-                </option>
-              ))}
-            </select>
-          </div>
+          <SeletorHorario valor={horario} aoMudar={setHorario} />
 
           <button type="submit" className="botao botao-salvar-simples" disabled={salvando}>
             {salvando
@@ -632,100 +479,17 @@ function Agenda({
 
               return (
                 <Fragment key={item.id}>
-                  <article
-                    className={`agendamento-card ${
-                      item.id === agendamentoSelecionadoId ? 'agendamento-selecionado' : ''
-                    }`}
-                    id={`agendamento-${item.id}`}
-                  >
-                    <div className="agendamento-info">
-                      <strong className="agenda-horario-destaque">
-                        {item.horario}
-                      </strong>
-
-                      {encerrado && (
-                        <div>
-                          <span
-                            className={`status-card status-no-cartao ${
-                              item.status === STATUS.FALTOU ? 'status-faltou' : ''
-                            }`}
-                          >
-                            {item.status}
-                          </span>
-                        </div>
-                      )}
-
-                      <h3>{item.clienteNome}</h3>
-                      <p className="servico-card">{item.servico}</p>
-                      <span className="agenda-duracao">
-                        {duracaoDoAgendamento(item)} minutos
-                        {item.valor > 0 && ` · ${formatarPreco(item.valor)}`}
-                      </span>
-
-                      {item.clienteTelefone && (
-                        <span className="agenda-duracao">
-                          {formatarTelefone(item.clienteTelefone)}
-                        </span>
-                      )}
-
-                      {item.status === STATUS.CONCLUIDO && (
-                        <p className="fechamento-resumo">
-                          Total recebido: {formatarPreco(item.valorTotal)}
-                          {item.produtos?.length > 0 && (
-                            <small>
-                              {item.produtos
-                                .map((produto) => `${produto.quantidade}× ${produto.nome}`)
-                                .join(', ')}
-                            </small>
-                          )}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="agenda-acoes-simples">
-                      {encerrado ? (
-                        <button
-                          type="button"
-                          className="botao-reabrir"
-                          onClick={() => reabrirAtendimento(item)}
-                        >
-                          Reabrir
-                        </button>
-                      ) : (
-                        <>
-                          <BotaoLembrete usuario={usuario} item={item} hoje={hoje} />
-                          <button
-                            type="button"
-                            className="botao-concluir"
-                            onClick={() => abrirFechamento(item)}
-                          >
-                            Concluir
-                          </button>
-                          <button
-                            type="button"
-                            className="botao-faltou"
-                            onClick={() => marcarFaltou(item)}
-                          >
-                            Faltou
-                          </button>
-                          <button
-                            type="button"
-                            className="botao-editar"
-                            onClick={() => editarAgendamento(item)}
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="botao-cancelar-agendamento"
-                            onClick={() => cancelarAgendamento(item.id)}
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </article>
+                  <CartaoAgendamento
+                    usuario={usuario}
+                    item={item}
+                    hoje={hoje}
+                    selecionado={item.id === agendamentoSelecionadoId}
+                    aoConcluir={() => abrirFechamento(item)}
+                    aoFaltar={() => marcarFaltou(item)}
+                    aoEditar={() => editarAgendamento(item)}
+                    aoCancelar={() => cancelarAtendimento(item.id)}
+                    aoReabrir={() => reabrirAtendimento(item)}
+                  />
 
                   {fechandoId === item.id && !encerrado && (
                     <FechamentoAtendimento
