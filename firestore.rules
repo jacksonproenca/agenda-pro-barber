@@ -34,11 +34,12 @@ service cloud.firestore {
       ];
     }
 
-    // Blocos que um atendimento ocupa
+    // Blocos que um atendimento ocupa.
+    // O int() é necessário: math.floor devolve decimal, e a lista só aceita inteiro.
     function blocosDoAtendimento(pagina, atendimento) {
       let local = horaLocal(pagina, atendimento.inicioEm);
-      let primeiro = local.hours() * 4 + math.floor(local.minutes() / 15);
-      let quantos = math.floor((atendimento.duracao + 14) / 15);
+      let primeiro = local.hours() * 4 + int(math.floor(local.minutes() / 15));
+      let quantos = int(math.floor((atendimento.duracao + 14) / 15));
       return blocosDoDia()[primeiro:primeiro + quantos];
     }
 
