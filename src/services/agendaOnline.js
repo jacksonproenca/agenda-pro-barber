@@ -16,8 +16,8 @@ const CELULAS_POR_DIA = 96
 export const PAGINA_PADRAO = {
   ativo: false,
   diasSemana: [1, 2, 3, 4, 5, 6], // 0 = domingo ... 6 = sábado
-  abertura: 9 * 60,
-  fechamento: 19 * 60,
+  abertura: 0, // aberto 24 horas
+  fechamento: 24 * 60,
   almocoInicio: 0, // início e fim iguais a 0 = sem pausa
   almocoFim: 0,
   intervalo: 30
@@ -132,6 +132,23 @@ export function horariosLivres({ pagina, duracao, data, dia, agora }) {
   }
 
   return livres
+}
+
+const PERIODOS = [
+  { nome: 'Madrugada', ate: 6 * 60 },
+  { nome: 'Manhã', ate: 12 * 60 },
+  { nome: 'Tarde', ate: 18 * 60 },
+  { nome: 'Noite', ate: 24 * 60 }
+]
+
+// Separa os horários livres por período, sem os períodos vazios.
+export function agruparPorPeriodo(horarios) {
+  return PERIODOS
+    .map(({ nome, ate }, i) => ({
+      nome,
+      horarios: horarios.filter((h) => h < ate && h >= (PERIODOS[i - 1]?.ate ?? 0))
+    }))
+    .filter((periodo) => periodo.horarios.length > 0)
 }
 
 export function linkDoCliente(uid) {

@@ -4,6 +4,7 @@ import { onSnapshot } from 'firebase/firestore'
 import {
   DIAS_A_FRENTE,
   agoraNaBarbearia,
+  agruparPorPeriodo,
   diaDaSemana,
   diasAbertos,
   horariosLivres,
@@ -234,21 +235,26 @@ function AgendamentoOnline({ uid }) {
             ) : livres.length === 0 ? (
               <p className="online-aviso">Sem horário livre neste dia. Tente outro.</p>
             ) : (
-              <div className="online-horarios">
-                {livres.map((minutos) => (
-                  <button
-                    key={minutos}
-                    type="button"
-                    aria-pressed={minutos === inicio}
-                    onClick={() => {
-                      setInicioEscolhido(minutos)
-                      setErro('')
-                    }}
-                  >
-                    {paraHorario(minutos)}
-                  </button>
-                ))}
-              </div>
+              agruparPorPeriodo(livres).map((periodo) => (
+                <div key={periodo.nome} className="online-periodo">
+                  <h2>{periodo.nome}</h2>
+                  <div className="online-horarios">
+                    {periodo.horarios.map((minutos) => (
+                      <button
+                        key={minutos}
+                        type="button"
+                        aria-pressed={minutos === inicio}
+                        onClick={() => {
+                          setInicioEscolhido(minutos)
+                          setErro('')
+                        }}
+                      >
+                        {paraHorario(minutos)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
             )}
           </fieldset>
 

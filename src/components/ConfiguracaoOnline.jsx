@@ -34,6 +34,7 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
 
+  const aberto24h = form.abertura === 0 && form.fechamento === 24 * 60
   const temPausa = form.almocoFim > 0
 
   function mudar(campos) {
@@ -125,7 +126,23 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
               </div>
             </fieldset>
 
-            <div className="par-horas">
+            <label className="chave-online">
+              <span>Aberto 24 horas</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={aberto24h}
+                onChange={(e) =>
+                  mudar(
+                    e.target.checked
+                      ? { abertura: 0, fechamento: 24 * 60 }
+                      : { abertura: 9 * 60, fechamento: 19 * 60 }
+                  )
+                }
+              />
+            </label>
+
+            {!aberto24h && <div className="par-horas">
               <SeletorHora
                 id="online-abertura"
                 rotulo="Abre às"
@@ -138,7 +155,7 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
                 valor={form.fechamento}
                 aoMudar={(fechamento) => mudar({ fechamento })}
               />
-            </div>
+            </div>}
 
             <label className="chave-online">
               <span>Pausa para almoço</span>
