@@ -1,0 +1,46 @@
+/* Promoção de indicação: quem indicou e cortes grátis */
+
+.indicacoes {
+  margin-top: 24px;
+}
+
+.indicacoes-regra {
+  margin: 6px 0 14px;
+  color: #b5b5b5;
+}
+
+.indicacoes ul {
+  list-style: none;
+}
+
+.indicacoes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid #383838;
+}
+
+.indicacoes li > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.indicacoes li p {
+  margin: 4px 0;
+  color: #e5b85c;
+}
+
+.indicacoes li small {
+  color: #b5b5b5;
+  font-size: 13px;
+}
+
+.indicacoes-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

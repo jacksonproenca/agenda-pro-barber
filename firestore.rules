@@ -67,13 +67,17 @@ service cloud.firestore {
       let campos = ['clienteNome', 'clienteTelefone', 'servico', 'servicoId', 'data', 'horario',
                     'duracao', 'valor', 'status', 'origem', 'inicioEm', 'criadoEm'];
       return pagina.ativo == true
-        && dados.keys().hasOnly(campos)
+        && dados.keys().hasOnly(campos.concat(['indicadoPor']))
         && dados.keys().hasAll(campos)
         && dados.clienteNome is string
         && dados.clienteNome.size() >= 2
         && dados.clienteNome.size() <= 80
         && dados.clienteTelefone is string
         && dados.clienteTelefone.matches('^[0-9]{10,11}$')
+        // Opcional: quem indicou o cliente
+        && dados.get('indicadoPor', 'ninguem') is string
+        && dados.get('indicadoPor', 'ninguem').size() >= 2
+        && dados.get('indicadoPor', 'ninguem').size() <= 80
         && dados.servico == servico.nome
         && dados.duracao == servico.duracao
         && dados.valor == servico.preco
@@ -132,6 +136,22 @@ service cloud.firestore {
         allow create: if blocosValidos(userId, data, {});
         allow update: if blocosValidos(userId, data, resource.data);
       }
+    }
+
+    // ---------- LINK CURTO ----------
+
+    // enderecos/rg-barber = { uid }. Quem tem o link descobre a barbearia, mas
+    // ninguém lista os endereços. Cada barbeiro só tem o que está na página dele,
+    // e não há "update": um endereço em uso não pode ser tomado por outro.
+    match /enderecos/{endereco} {
+      allow get: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && endereco.matches('^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$')
+        && !(endereco in ['assets', 'api', 'admin', 'app', 'login', 'agendapro', 'index'])
+        && getAfter(/databases/$(database)/documents/paginas/$(request.auth.uid)).data.endereco == endereco;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
     // Todo o resto fica bloqueado

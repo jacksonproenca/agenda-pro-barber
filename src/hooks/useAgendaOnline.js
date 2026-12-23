@@ -4,14 +4,13 @@ import {
   documentId,
   onSnapshot,
   query,
-  setDoc,
   updateDoc,
   where
 } from 'firebase/firestore'
 
 import { db } from '../services/firebase'
 import { servicosPublicos } from '../services/agendaOnline'
-import { publicarDias, referenciaPagina } from '../services/agendaOnlineBanco'
+import { gravarPagina, publicarDias, referenciaPagina } from '../services/agendaOnlineBanco'
 
 // Compara sem depender da ordem em que o Firestore devolve os campos.
 const assinatura = (servicos = {}) =>
@@ -27,7 +26,6 @@ const assinatura = (servicos = {}) =>
 // nunca publicar uma agenda vazia por engano.
 export function useAgendaOnline({ usuario, agendamentos, servicos, hoje }) {
   const uid = usuario?.uid
-  const nome = usuario?.displayName || 'Barbearia'
 
   const [lida, setLida] = useState({ uid: null, pagina: null })
   const [lidos, setLidos] = useState({ chave: null, dias: null })
@@ -35,6 +33,10 @@ export function useAgendaOnline({ usuario, agendamentos, servicos, hoje }) {
   const carregada = Boolean(uid) && lida.uid === uid
   const pagina = carregada ? lida.pagina : null
   const ativo = Boolean(pagina?.ativo)
+
+  // Sem o nome da barbearia, a página mostra o nome do barbeiro.
+  const nomePublico = (barbearia) => barbearia || usuario?.displayName || 'Barbearia'
+  const nome = nomePublico(pagina?.barbearia)
 
   const chave = `${uid}/${hoje}`
   const publicados = lidos.chave === chave ? lidos.dias : null
@@ -98,11 +100,14 @@ export function useAgendaOnline({ usuario, agendamentos, servicos, hoje }) {
       await publicarDias({ uid, agendamentos, publicados: publicados || {}, hoje })
     }
 
-    await setDoc(referenciaPagina(uid), {
-      ...configuracao,
-      nome,
-      servicos: servicosPublicos(servicos),
-      fuso: new Date().getTimezoneOffset()
+    await gravarPagina({
+      uid,
+      dados: {
+        ...configuracao,
+        nome: nomePublico(configuracao.barbearia),
+        servicos: servicosPublicos(servicos),
+        fuso: new Date().getTimezoneOffset()
+      }
     })
   }
 

@@ -5,11 +5,11 @@ import './AgendaOnline.css'
 
 // Compartilha o link de agendamento. No celular abre o menu do aparelho
 // (WhatsApp, Instagram...); sem esse recurso, copia o link.
-function BotaoLinkCliente({ uid, className = 'botao' }) {
+function BotaoLinkCliente({ uid, endereco, className = 'botao' }) {
   const [copiado, setCopiado] = useState(false)
 
   async function compartilhar() {
-    const link = linkDoCliente(uid)
+    const link = linkDoCliente(uid, endereco)
 
     if (navigator.share) {
       try {
