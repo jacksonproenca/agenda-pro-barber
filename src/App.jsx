@@ -17,7 +17,9 @@ import Configuracoes from './pages/Configuracoes'
 import Catalogo from './pages/Catalogo'
 import Caixa from './pages/Caixa'
 import BotaoLembrete from './components/BotaoLembrete'
+import BotaoLinkCliente from './components/BotaoLinkCliente'
 import { useColecaoUsuario } from './hooks/useColecaoUsuario'
+import { useAgendaOnline } from './hooks/useAgendaOnline'
 import { STATUS, STATUS_ENCERRADOS } from './services/atendimento'
 import {
   IconeAgenda,
@@ -45,12 +47,15 @@ function App() {
   const [agendamentoSelecionadoId, setAgendamentoSelecionadoId] = useState(null)
   const [agendamentoSelecionadoData, setAgendamentoSelecionadoData] = useState(null)
   const [agendamentos, setAgendamentos] = useState([])
+  // De quem é a agenda que já chegou do servidor (null = ainda carregando)
+  const [agendaCarregadaDe, setAgendaCarregadaDe] = useState(null)
   const [, setAtualizacaoPerfil] = useState(0)
   const [agora, setAgora] = useState(() => new Date())
 
   // CATÁLOGO: serviços e produtos do cabeleireiro (tempo real)
-  const servicos = useColecaoUsuario(usuario, 'servicos')
-  const produtos = useColecaoUsuario(usuario, 'produtos')
+  const servicosCarregados = useColecaoUsuario(usuario, 'servicos')
+  const servicos = servicosCarregados ?? []
+  const produtos = useColecaoUsuario(usuario, 'produtos') ?? []
 
   // RELÓGIO
   // Atualiza a hora a cada minuto, para os horários que já passaram
@@ -83,6 +88,14 @@ function App() {
     String(agora.getMinutes()).padStart(2, '0')
   ].join(':')
 
+  // AGENDAMENTO ONLINE: página pública em que o cliente marca sozinho
+  const agendaOnline = useAgendaOnline({
+    usuario,
+    agendamentos: usuario && agendaCarregadaDe === usuario.uid ? agendamentos : null,
+    servicos: servicosCarregados,
+    hoje
+  })
+
   // NOME DO CABELEIREIRO
   const nomeUsuario = usuario?.displayName || 'Cabeleireiro'
 
@@ -105,6 +118,7 @@ function App() {
     const unsubscribe = onAuthStateChanged(auth, (usuarioAtual) => {
       setUsuario(usuarioAtual)
       setAgendamentos([])
+      setAgendaCarregadaDe(null)
       setAgendamentoSelecionadoId(null)
       setAgendamentoSelecionadoData(null)
 
@@ -136,6 +150,7 @@ function App() {
         }))
 
         setAgendamentos(lista)
+        if (!snapshot.metadata.fromCache) setAgendaCarregadaDe(usuario.uid)
       },
       (error) => {
         console.error('Erro ao buscar agendamentos:', error)
@@ -253,6 +268,34 @@ function App() {
               </button>
             </header>
 
+            {agendaOnline.carregada && (
+              <section className="convite-online">
+                <div>
+                  <strong>Agendamento online</strong>
+                  <p>
+                    {agendaOnline.ativo
+                      ? 'Seus clientes já podem marcar pelo link.'
+                      : 'Deixe o cliente marcar sozinho nos horários livres.'}
+                  </p>
+                </div>
+
+                {agendaOnline.ativo ? (
+                  <BotaoLinkCliente uid={usuario.uid} className="botao-contorno" />
+                ) : (
+                  <button
+                    type="button"
+                    className="botao-contorno"
+                    onClick={() => {
+                      setPagina('Configuracoes')
+                      window.scrollTo({ top: 0 })
+                    }}
+                  >
+                    Ativar
+                  </button>
+                )}
+              </section>
+            )}
+
             <section className="agenda">
               <h2>Próximos atendimentos</h2>
 
@@ -273,7 +316,12 @@ function App() {
                     tabIndex={0}
                   >
                     <div className="agendamento-info">
-                      <h3 className="nome-cliente-destaque">{item.clienteNome}</h3>
+                      <h3 className="nome-cliente-destaque">
+                        {item.clienteNome}
+                        {item.origem === 'online' && (
+                          <span className="etiqueta-online">pelo link</span>
+                        )}
+                      </h3>
 
                       <p className="servico-card">
                         {item.servico}
@@ -333,6 +381,7 @@ function App() {
             usuario={usuario}
             aoAtualizar={atualizarPerfil}
             aoSair={sair}
+            agendaOnline={agendaOnline}
           />
         )}
 

@@ -5,10 +5,133 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---------- FUNÇÕES ----------
+
+    function ehDono(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function doisDigitos(numero) {
+      return numero < 10 ? '0' + string(numero) : string(numero);
+    }
+
+    // Data e hora no fuso da barbearia
+    function horaLocal(pagina, instante) {
+      return instante - duration.value(pagina.fuso, 'm');
+    }
+
+    // Os 96 blocos de 15 minutos do dia
+    function blocosDoDia() {
+      return [
+        '00','01','02','03','04','05','06','07','08','09','10','11',
+        '12','13','14','15','16','17','18','19','20','21','22','23',
+        '24','25','26','27','28','29','30','31','32','33','34','35',
+        '36','37','38','39','40','41','42','43','44','45','46','47',
+        '48','49','50','51','52','53','54','55','56','57','58','59',
+        '60','61','62','63','64','65','66','67','68','69','70','71',
+        '72','73','74','75','76','77','78','79','80','81','82','83',
+        '84','85','86','87','88','89','90','91','92','93','94','95'
+      ];
+    }
+
+    // Blocos que um atendimento ocupa.
+    // O int() é necessário: math.floor devolve decimal, e a lista só aceita inteiro.
+    function blocosDoAtendimento(pagina, atendimento) {
+      let local = horaLocal(pagina, atendimento.inicioEm);
+      let primeiro = local.hours() * 4 + int(math.floor(local.minutes() / 15));
+      let quantos = int(math.floor((atendimento.duracao + 14) / 15));
+      return blocosDoDia()[primeiro:primeiro + quantos];
+    }
+
+    // O horário cabe no expediente, fora da pausa, e ainda não passou
+    function horarioPermitido(pagina, dados) {
+      let local = horaLocal(pagina, dados.inicioEm);
+      let inicio = local.hours() * 60 + local.minutes();
+      let fim = inicio + dados.duracao;
+      return local.minutes() % 15 == 0
+        && dados.data == string(local.year()) + '-' + doisDigitos(local.month()) + '-' + doisDigitos(local.day())
+        && dados.horario == doisDigitos(local.hours()) + ':' + doisDigitos(local.minutes())
+        && (local.dayOfWeek() % 7) in pagina.diasSemana
+        && inicio >= pagina.abertura
+        && fim <= pagina.fechamento
+        && !(inicio < pagina.almocoFim && fim > pagina.almocoInicio)
+        && dados.inicioEm > request.time
+        && dados.inicioEm < request.time + duration.value(31, 'd');
+    }
+
+    // Reserva feita pelo cliente, sem login
+    function reservaValida(userId, agendamentoId) {
+      let dados = request.resource.data;
+      let pagina = get(/databases/$(database)/documents/paginas/$(userId)).data;
+      let servico = pagina.servicos[dados.servicoId];
+      let campos = ['clienteNome', 'clienteTelefone', 'servico', 'servicoId', 'data', 'horario',
+                    'duracao', 'valor', 'status', 'origem', 'inicioEm', 'criadoEm'];
+      return pagina.ativo == true
+        && dados.keys().hasOnly(campos)
+        && dados.keys().hasAll(campos)
+        && dados.clienteNome is string
+        && dados.clienteNome.size() >= 2
+        && dados.clienteNome.size() <= 80
+        && dados.clienteTelefone is string
+        && dados.clienteTelefone.matches('^[0-9]{10,11}$')
+        && dados.servico == servico.nome
+        && dados.duracao == servico.duracao
+        && dados.valor == servico.preco
+        && dados.status == 'Confirmado'
+        && dados.origem == 'online'
+        && dados.criadoEm == request.time
+        && dados.inicioEm is timestamp
+        && horarioPermitido(pagina, dados)
+        // Só vale se os blocos do dia forem reservados na mesma gravação
+        && getAfter(/databases/$(database)/documents/paginas/$(userId)/dias/$(dados.data)).data.ultimo == agendamentoId;
+    }
+
+    // Ocupa os blocos da reserva, sem tocar em nenhum que já esteja ocupado
+    function blocosValidos(userId, data, antes) {
+      let depois = request.resource.data;
+      let atendimento = getAfter(/databases/$(database)/documents/usuarios/$(userId)/agendamentos/$(depois.ultimo)).data;
+      let pagina = get(/databases/$(database)/documents/paginas/$(userId)).data;
+      let blocos = blocosDoAtendimento(pagina, atendimento);
+      let onlineAntes = antes.get('online', {});
+      let mudanca = depois.online.diff(onlineAntes);
+      return !exists(/databases/$(database)/documents/usuarios/$(userId)/agendamentos/$(depois.ultimo))
+        && atendimento.data == data
+        && depois.diff(antes).affectedKeys().hasOnly(['online', 'ultimo'])
+        && mudanca.addedKeys() == blocos.toSet()
+        && mudanca.affectedKeys() == blocos.toSet()
+        && !antes.get('ocupado', []).hasAny(blocos)
+        && depois.online.values().toSet()
+             .difference(onlineAntes.values().toSet())
+             .hasOnly([depois.ultimo]);
+    }
+
+    // ---------- DADOS PRIVADOS ----------
+
     // Cada cabeleireiro lê e grava só os próprios dados
     // (usuarios/{uid}/agendamentos/...)
     match /usuarios/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if ehDono(userId);
+    }
+
+    // O cliente só pode CRIAR uma reserva; não lê, não altera e não apaga nada.
+    match /usuarios/{userId}/agendamentos/{agendamentoId} {
+      allow create: if reservaValida(userId, agendamentoId);
+    }
+
+    // ---------- PÁGINA PÚBLICA DE AGENDAMENTO ----------
+
+    // Nome, serviços e expediente. Só abre para quem tem o link e se estiver ligada.
+    match /paginas/{userId} {
+      allow read, write: if ehDono(userId);
+      allow get: if resource.data.ativo == true;
+
+      // Só blocos ocupados, sem nome nem telefone de ninguém
+      match /dias/{data} {
+        allow read, write: if ehDono(userId);
+        allow get: if true;
+        allow create: if blocosValidos(userId, data, {});
+        allow update: if blocosValidos(userId, data, resource.data);
+      }
     }
 
     // Todo o resto fica bloqueado

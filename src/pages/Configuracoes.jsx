@@ -8,7 +8,9 @@ import {
   EmailAuthProvider
 } from 'firebase/auth'
 
-function Configuracoes({ usuario, aoAtualizar, aoSair }) {
+import ConfiguracaoOnline from '../components/ConfiguracaoOnline'
+
+function Configuracoes({ usuario, aoAtualizar, aoSair, agendaOnline }) {
   const [nome, setNome] = useState(usuario.displayName || '')
 
   const [senhaAtual, setSenhaAtual] = useState('')
@@ -125,10 +127,20 @@ function Configuracoes({ usuario, aoAtualizar, aoSair }) {
 
       <header>
         <div>
-          <h1>Configurações da conta</h1>
-          <p>Gerencie seus dados pessoais.</p>
+          <h1>Configurações</h1>
+          <p>Agendamento online, perfil e senha.</p>
         </div>
       </header>
+
+      {/* AGENDAMENTO ONLINE */}
+
+      {agendaOnline.carregada && (
+        <ConfiguracaoOnline
+          usuario={usuario}
+          pagina={agendaOnline.pagina}
+          aoSalvar={agendaOnline.salvarPagina}
+        />
+      )}
 
       {/* MEU PERFIL */}
 

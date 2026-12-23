@@ -655,7 +655,12 @@ function Agenda({
                         </div>
                       )}
 
-                      <h3>{item.clienteNome}</h3>
+                      <h3>
+                        {item.clienteNome}
+                        {item.origem === 'online' && (
+                          <span className="etiqueta-online">pelo link</span>
+                        )}
+                      </h3>
                       <p className="servico-card">{item.servico}</p>
                       <span className="agenda-duracao">
                         {duracaoDoAgendamento(item)} minutos

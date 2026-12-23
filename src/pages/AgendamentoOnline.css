@@ -1,0 +1,219 @@
+/* Página pública de agendamento (cliente) */
+
+.online {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 28px 18px calc(40px + env(safe-area-inset-bottom));
+}
+
+.online-marca {
+  margin-bottom: 6px;
+  color: #d6a84f;
+  font-weight: bold;
+}
+
+.online h1 {
+  margin-bottom: 26px;
+  font-size: 28px;
+}
+
+.online fieldset {
+  min-width: 0;
+  margin-bottom: 28px;
+  border: 0;
+}
+
+.online legend {
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.online button {
+  cursor: pointer;
+}
+
+.online-aviso {
+  color: #b5b5b5;
+  line-height: 1.5;
+}
+
+.online-servicos {
+  overflow: hidden;
+  border: 1px solid #383838;
+  border-radius: 12px;
+}
+
+.online-servicos label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 12px 16px;
+  background: #1d1d1d;
+  cursor: pointer;
+}
+
+.online-servicos label + label {
+  border-top: 1px solid #383838;
+}
+
+.online-servicos label:has(input:checked) {
+  background: #2b2417;
+}
+
+.online-servicos input {
+  width: 20px;
+  height: 20px;
+  accent-color: #d6a84f;
+}
+
+.online-servicos span {
+  flex: 1;
+}
+
+.online-servicos small {
+  display: block;
+  margin-top: 3px;
+  color: #b5b5b5;
+  font-size: 14px;
+}
+
+.online-servicos b {
+  color: #e5b85c;
+}
+
+.online-dias {
+  display: flex;
+  gap: 8px;
+  margin: 0 -18px;
+  padding: 2px 18px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.online-dias button,
+.online-horarios button {
+  background: #1d1d1d;
+  border: 1px solid #383838;
+  border-radius: 10px;
+  color: #fff;
+}
+
+.online-dias button {
+  flex: 0 0 68px;
+  min-height: 62px;
+}
+
+.online-dias small {
+  display: block;
+  margin-bottom: 4px;
+  color: #b5b5b5;
+  font-size: 13px;
+}
+
+.online-periodo + .online-periodo {
+  margin-top: 18px;
+}
+
+.online-periodo h2 {
+  margin-bottom: 8px;
+  color: #b5b5b5;
+  font-size: 14px;
+  font-weight: normal;
+}
+
+.online-horarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.online-horarios button {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.online-dias button[aria-pressed='true'],
+.online-horarios button[aria-pressed='true'] {
+  background: #d6a84f;
+  border-color: #d6a84f;
+  color: #111;
+  font-weight: bold;
+}
+
+.online-dias button[aria-pressed='true'] small {
+  color: #3a2c0d;
+}
+
+.online-dados label {
+  display: block;
+  margin: 14px 0 8px;
+  color: #ddd;
+}
+
+.online-dados input {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  background: #1d1d1d;
+  border: 1px solid #555;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 16px;
+}
+
+.online-dados small {
+  display: block;
+  margin-top: 10px;
+  color: #b5b5b5;
+  font-size: 13px;
+}
+
+.online-erro {
+  margin-bottom: 14px;
+  color: #ff8a8a;
+}
+
+.online .online-confirmar {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px;
+  background: #d6a84f;
+  border: 0;
+  border-radius: 10px;
+  color: #111;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.online .online-confirmar:disabled {
+  background: #383838;
+  color: #b5b5b5;
+  cursor: default;
+}
+
+.online :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.online-confirmado {
+  margin: 20px 0;
+  padding: 24px 20px;
+  background: #2b2417;
+  border: 1px solid #6b5630;
+  border-radius: 12px;
+}
+
+.online-confirmado h1 {
+  margin-bottom: 12px;
+}
+
+.online-confirmado .online-quando {
+  margin-bottom: 8px;
+  color: #e5b85c;
+  font-size: 20px;
+  font-weight: bold;
+}

@@ -60,6 +60,12 @@ O sistema já é usado por barbeiros reais, e as funcionalidades nasceram das su
 - Botão **Lembrar**, que abre o WhatsApp com a mensagem pronta (dia, horário e serviço).
 - O sistema anota quando o lembrete foi aberto. Funciona pelo link `wa.me`, sem API paga.
 
+### 🔗 Agendamento online pelo cliente
+- O barbeiro liga a opção em **Ajustes**, define dias, expediente e pausa, e envia o link.
+- O cliente escolhe serviço, dia e horário livre, sem criar conta.
+- O atendimento entra na agenda na hora, com a etiqueta **pelo link**.
+- Dois clientes não conseguem reservar o mesmo horário: a reserva é uma transação conferida pelas regras do banco.
+
 ### 📱 Aplicativo instalável (PWA)
 - Pode ser instalado na tela inicial do Android e do iPhone, sem loja de aplicativos.
 - Navegação inferior no celular e layout adaptado ao computador.
@@ -104,13 +110,17 @@ usuarios/{uid}/agendamentos/{id}   # clienteNome, clienteTelefone, servico, data
                                    # duracao, valor, status, valorTotal, produtos, lembreteEm
 usuarios/{uid}/servicos/{id}       # nome, duracao, preco, ativo
 usuarios/{uid}/produtos/{id}       # nome, preco, ativo
+
+paginas/{uid}                      # público: nome, servicos, dias e expediente, ativo
+paginas/{uid}/dias/{data}          # público: só blocos de 15 min ocupados, sem dados de clientes
 ```
 
 Status de um atendimento: `Confirmado`, `Concluído`, `Faltou` e `Cancelado`.
 
 ## 🔒 Segurança e privacidade
 
-- Cada barbeiro só lê e grava dentro de `usuarios/{seu uid}/`. Todo o resto do banco fica bloqueado pelas regras em [`firestore.rules`](firestore.rules).
+- Cada barbeiro só lê e grava dentro de `usuarios/{seu uid}/`. As regras ficam em [`firestore.rules`](firestore.rules).
+- Pelo link de agendamento, o cliente só consegue criar uma reserva válida em horário livre. Ele não lê a agenda nem os dados de outros clientes.
 - Os dados dos clientes, como o telefone, ficam apenas na conta do barbeiro. Por serem dados pessoais, devem ser coletados só para o atendimento e o lembrete, conforme a LGPD.
 - As chaves do Firebase usadas em aplicações web são públicas por natureza. Quem protege os dados são as regras do Firestore, não o sigilo da chave.
 
@@ -159,7 +169,7 @@ O arquivo `src/services/firebase.js` aponta para o projeto Firebase do autor. Pa
 - [ ] Mensagem do lembrete configurável por barbeiro
 - [ ] Ficha do cliente com histórico de atendimentos
 - [ ] Bloqueio de horários (folgas e almoço)
-- [ ] Agendamento online pelo próprio cliente
+- [x] Agendamento online pelo próprio cliente
 
 ## 👨‍💻 Autor
 
