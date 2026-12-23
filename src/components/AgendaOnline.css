@@ -180,3 +180,46 @@
     width: 100%;
   }
 }
+
+/* Página da barbearia (divulgação) */
+
+.config-online h3 {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #383838;
+  font-size: 17px;
+}
+
+.config-online small {
+  color: #aaa;
+  font-size: 13px;
+}
+
+.campo-endereco {
+  padding: 10px 12px 12px;
+  background: #111;
+  border: 1px solid #444;
+  border-radius: 7px;
+}
+
+.campo-endereco span {
+  display: block;
+  margin-bottom: 8px;
+  color: #aaa;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.logo-escolhido {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-escolhido img {
+  width: 84px;
+  height: 84px;
+  background: #fff;
+  border-radius: 10px;
+  object-fit: contain;
+}

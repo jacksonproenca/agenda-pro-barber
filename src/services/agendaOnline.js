@@ -20,7 +20,18 @@ export const PAGINA_PADRAO = {
   fechamento: 24 * 60,
   almocoInicio: 0, // início e fim iguais a 0 = sem pausa
   almocoFim: 0,
-  intervalo: 30
+  intervalo: 30,
+
+  // Divulgação
+  barbearia: '',
+  endereco: '', // link curto: /{endereco}
+  local: '', // rua, número e cidade
+  whatsapp: '',
+  logo: '',
+
+  // Promoção: a cada X amigos atendidos, um corte grátis
+  indicacaoAtiva: false,
+  indicacaoMeta: 3
 }
 
 export function paraMinutos(horario) {
@@ -151,6 +162,7 @@ export function agruparPorPeriodo(horarios) {
     .filter((periodo) => periodo.horarios.length > 0)
 }
 
-export function linkDoCliente(uid) {
+export function linkDoCliente(uid, endereco) {
+  if (endereco) return `${window.location.origin}/${endereco}`
   return `${window.location.origin}/?agendar=${encodeURIComponent(uid)}`
 }

@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/:endereco([A-Za-z0-9-]+)", "destination": "/index.html" }
+  ]
+}

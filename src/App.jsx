@@ -18,6 +18,7 @@ import Catalogo from './pages/Catalogo'
 import Caixa from './pages/Caixa'
 import BotaoLembrete from './components/BotaoLembrete'
 import BotaoLinkCliente from './components/BotaoLinkCliente'
+import Indicacoes from './components/Indicacoes'
 import { useColecaoUsuario } from './hooks/useColecaoUsuario'
 import { useAgendaOnline } from './hooks/useAgendaOnline'
 import { STATUS, STATUS_ENCERRADOS } from './services/atendimento'
@@ -95,6 +96,8 @@ function App() {
     servicos: servicosCarregados,
     hoje
   })
+
+  const indicacaoAtiva = agendaOnline.ativo && Boolean(agendaOnline.pagina.indicacaoAtiva)
 
   // NOME DO CABELEIREIRO
   const nomeUsuario = usuario?.displayName || 'Cabeleireiro'
@@ -280,7 +283,11 @@ function App() {
                 </div>
 
                 {agendaOnline.ativo ? (
-                  <BotaoLinkCliente uid={usuario.uid} className="botao-contorno" />
+                  <BotaoLinkCliente
+                    uid={usuario.uid}
+                    endereco={agendaOnline.pagina.endereco}
+                    className="botao-contorno"
+                  />
                 ) : (
                   <button
                     type="button"
@@ -346,6 +353,14 @@ function App() {
 
               </div>
             </section>
+
+            {indicacaoAtiva && (
+              <Indicacoes
+                usuario={usuario}
+                agendamentos={agendamentos}
+                meta={agendaOnline.pagina.indicacaoMeta}
+              />
+            )}
           </>
         )}
 
@@ -356,6 +371,7 @@ function App() {
             servicos={servicos}
             produtos={produtos}
             hoje={hoje}
+            indicacaoAtiva={indicacaoAtiva}
             agendamentoSelecionadoId={agendamentoSelecionadoId}
             agendamentoSelecionadoData={agendamentoSelecionadoData}
           />

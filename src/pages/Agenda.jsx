@@ -82,6 +82,7 @@ function Agenda({
   produtos = [],
   agendamentoSelecionadoId,
   agendamentoSelecionadoData,
+  indicacaoAtiva = false,
   hoje = obterDataLocal()
 }) {
   const dataInicial = agendamentoSelecionadoData || hoje
@@ -89,6 +90,8 @@ function Agenda({
   const [clienteNome, setClienteNome] = useState('')
   // Telefone digitado (com máscara). Opcional: só serve para o lembrete.
   const [clienteTelefone, setClienteTelefone] = useState('')
+  // Quem indicou o cliente (promoção de indicação)
+  const [indicadoPor, setIndicadoPor] = useState('')
   // Guarda o id do serviço escolhido. Vazio = primeiro da lista.
   const [servicoId, setServicoId] = useState('')
   // Serviço do atendimento em edição, caso ele não esteja mais na lista
@@ -162,6 +165,7 @@ function Agenda({
     setEditandoId(null)
     setClienteNome('')
     setClienteTelefone('')
+    setIndicadoPor('')
     setServicoId('')
     setServicoExtra(null)
     setHorario('')
@@ -174,6 +178,7 @@ function Agenda({
     setEditandoId(null)
     setClienteNome('')
     setClienteTelefone('')
+    setIndicadoPor('')
     setServicoId('')
     setServicoExtra(null)
     setHorario('')
@@ -182,6 +187,7 @@ function Agenda({
   function limparFormulario() {
     setClienteNome('')
     setClienteTelefone('')
+    setIndicadoPor('')
     setServicoId('')
     setServicoExtra(null)
     setData(dataVisualizada)
@@ -193,6 +199,7 @@ function Agenda({
     setEditandoId(item.id)
     setClienteNome(item.clienteNome || '')
     setClienteTelefone(formatarTelefone(item.clienteTelefone))
+    setIndicadoPor(item.indicadoPor || '')
     const todos = servicosCadastrados.length > 0 ? servicosCadastrados : SERVICOS_PADRAO
     const encontrado =
       todos.find((servico) => servico.id === item.servicoId) ||
@@ -426,7 +433,8 @@ function Agenda({
         data,
         horario,
         duracao,
-        valor
+        valor,
+        ...(indicacaoAtiva ? { indicadoPor: indicadoPor.trim() || null } : {})
       }
 
       const estavaEditando = Boolean(editandoId)
@@ -535,6 +543,21 @@ function Agenda({
             onChange={(e) => setClienteTelefone(formatarTelefone(e.target.value))}
             autoComplete="tel"
           />
+
+          {indicacaoAtiva && (
+            <>
+              <label htmlFor="indicadoPor">Quem indicou (opcional)</label>
+              <input
+                id="indicadoPor"
+                type="text"
+                placeholder="Nome e sobrenome de quem indicou"
+                value={indicadoPor}
+                onChange={(e) => setIndicadoPor(e.target.value)}
+                maxLength={80}
+                autoComplete="off"
+              />
+            </>
+          )}
 
           <label htmlFor="servico">Serviço</label>
           <select
@@ -671,6 +694,10 @@ function Agenda({
                         <span className="agenda-duracao">
                           {formatarTelefone(item.clienteTelefone)}
                         </span>
+                      )}
+
+                      {item.indicadoPor && (
+                        <span className="agenda-duracao">Indicado por {item.indicadoPor}</span>
                       )}
 
                       {item.status === STATUS.CONCLUIDO && (

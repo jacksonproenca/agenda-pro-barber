@@ -5,10 +5,12 @@
 //    ocupado: ['36', '37']      o que está na agenda do barbeiro
 //    online:  { '40': id }      reservas feitas pelo link, ainda não processadas
 //    ultimo:  id                última reserva (usado pelas regras de segurança)
+// enderecos/{endereco}       { uid } de quem é o link curto
 
 import {
   collection,
   doc,
+  getDoc,
   runTransaction,
   serverTimestamp,
   Timestamp
@@ -26,6 +28,37 @@ import {
 
 export const referenciaPagina = (uid) => doc(db, 'paginas', uid)
 export const referenciaDia = (uid, data) => doc(db, 'paginas', uid, 'dias', data)
+
+const referenciaEndereco = (endereco) => doc(db, 'enderecos', endereco)
+
+export async function buscarUidDoEndereco(endereco) {
+  const documento = await getDoc(referenciaEndereco(endereco))
+  return documento.data()?.uid || null
+}
+
+export class EnderecoEmUso extends Error {}
+
+// Grava a página e o link curto juntos. Ao trocar de link, o anterior é
+// liberado e para de funcionar.
+export async function gravarPagina({ uid, dados }) {
+  await runTransaction(db, async (transacao) => {
+    const atual = await transacao.get(referenciaPagina(uid))
+    const anterior = atual.data()?.endereco || ''
+    const novo = dados.endereco
+
+    if (novo !== anterior) {
+      if (novo) {
+        const dono = await transacao.get(referenciaEndereco(novo))
+        if (dono.exists()) throw new EnderecoEmUso()
+        transacao.set(referenciaEndereco(novo), { uid })
+      }
+
+      if (anterior) transacao.delete(referenciaEndereco(anterior))
+    }
+
+    transacao.set(referenciaPagina(uid), dados)
+  })
+}
 
 // Copia a ocupação da agenda do barbeiro para os dias públicos que mudaram.
 // "publicados" é o que já está no banco: { data: { ocupado, online } }.
@@ -71,7 +104,7 @@ export class HorarioOcupado extends Error {}
 // Reserva feita pelo cliente. O atendimento e as células do dia são gravados
 // juntos; se duas pessoas tentarem o mesmo horário, só uma consegue.
 export async function reservarHorario({
-  uid, pagina, servicoId, data, inicio, clienteNome, clienteTelefone
+  uid, pagina, servicoId, data, inicio, clienteNome, clienteTelefone, indicadoPor
 }) {
   const servico = pagina.servicos[servicoId]
   const celulas = celulasDoHorario(inicio, servico.duracao)
@@ -96,7 +129,8 @@ export async function reservarHorario({
       status: STATUS.CONFIRMADO,
       origem: 'online',
       inicioEm: Timestamp.fromDate(instanteDoHorario(data, inicio, pagina.fuso)),
-      criadoEm: serverTimestamp()
+      criadoEm: serverTimestamp(),
+      ...(indicadoPor ? { indicadoPor } : {})
     })
 
     transacao.set(

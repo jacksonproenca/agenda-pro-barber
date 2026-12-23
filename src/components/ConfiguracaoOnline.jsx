@@ -1,6 +1,9 @@
 import { useState } from 'react'
 
 import { PAGINA_PADRAO, linkDoCliente, paraHorario } from '../services/agendaOnline'
+import { EnderecoEmUso } from '../services/agendaOnlineBanco'
+import { enderecoValido, limparEndereco, prepararLogo } from '../services/barbearia'
+import { formatarTelefone, normalizarTelefone, telefoneValido } from '../services/whatsapp'
 import BotaoLinkCliente from './BotaoLinkCliente'
 import './AgendaOnline.css'
 
@@ -43,6 +46,19 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
     setMensagem('')
   }
 
+  async function escolherLogo(e) {
+    const arquivo = e.target.files[0]
+    e.target.value = ''
+    if (!arquivo) return
+
+    try {
+      mudar({ logo: await prepararLogo(arquivo) })
+    } catch (error) {
+      console.error('Erro ao ler o logo:', error)
+      setErro('Não foi possível usar essa imagem. Tente outra, em PNG ou JPG.')
+    }
+  }
+
   function alternarDia(dia) {
     mudar({
       diasSemana: form.diasSemana.includes(dia)
@@ -71,10 +87,35 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
       return
     }
 
+    const dados = {
+      ...form,
+      barbearia: form.barbearia.trim(),
+      endereco: form.endereco.replace(/-+$/, ''),
+      local: form.local.trim(),
+      whatsapp: normalizarTelefone(form.whatsapp)
+    }
+
+    if (dados.endereco && !enderecoValido(dados.endereco)) {
+      setErro('Este link curto não pode ser usado. Escolha outro, com pelo menos 3 letras ou números.')
+      return
+    }
+
+    if (dados.whatsapp && !telefoneValido(dados.whatsapp)) {
+      setErro('Informe o WhatsApp da barbearia com DDD, ex.: (11) 91234-5678.')
+      return
+    }
+
+    if (
+      pagina?.endereco &&
+      dados.endereco !== pagina.endereco &&
+      !window.confirm(`O link /${pagina.endereco} vai parar de funcionar. Continuar?`)
+    ) return
+
     setSalvando(true)
 
     try {
-      await aoSalvar(form)
+      await aoSalvar(dados)
+      setForm(dados)
       setMensagem(
         form.ativo
           ? 'Agendamento online ligado! Agora é só enviar o link.'
@@ -83,7 +124,9 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
     } catch (error) {
       console.error('Erro ao salvar o agendamento online:', error)
       setErro(
-        error.code === 'permission-denied'
+        error instanceof EnderecoEmUso
+          ? 'Esse link curto já é de outra barbearia. Escolha outro.'
+          : error.code === 'permission-denied'
           ? 'O banco recusou a gravação. Publique as regras novas (firestore.rules) no Firebase.'
           : 'Não foi possível salvar. Confira a internet e tente de novo.'
       )
@@ -110,6 +153,95 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
 
         {form.ativo && (
           <>
+            <h3>Página da barbearia</h3>
+
+            <label htmlFor="online-barbearia">Nome da barbearia</label>
+            <input
+              id="online-barbearia"
+              value={form.barbearia}
+              onChange={(e) => mudar({ barbearia: e.target.value })}
+              placeholder={usuario.displayName || 'Ex.: Barbearia Central'}
+              maxLength={80}
+            />
+
+            <label htmlFor="online-endereco">Link curto</label>
+            <div className="campo-endereco">
+              <span>{window.location.host}/</span>
+              <input
+                id="online-endereco"
+                value={form.endereco}
+                onChange={(e) => mudar({ endereco: limparEndereco(e.target.value) })}
+                placeholder={limparEndereco(form.barbearia) || 'barbearia-central'}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+            </div>
+
+            <label htmlFor="online-local">Endereço da barbearia</label>
+            <input
+              id="online-local"
+              value={form.local}
+              onChange={(e) => mudar({ local: e.target.value })}
+              placeholder="Rua, número, cidade e estado"
+              maxLength={160}
+            />
+
+            <label htmlFor="online-whatsapp">WhatsApp da barbearia</label>
+            <input
+              id="online-whatsapp"
+              type="tel"
+              value={formatarTelefone(form.whatsapp)}
+              onChange={(e) => mudar({ whatsapp: formatarTelefone(e.target.value) })}
+              placeholder="(11) 91234-5678"
+            />
+            <small>Endereço e WhatsApp ficam visíveis para quem abrir o link.</small>
+
+            <label htmlFor="online-logo">Logo</label>
+            {form.logo && (
+              <div className="logo-escolhido">
+                <img src={form.logo} alt="Logo escolhido" />
+                <button type="button" className="botao-contorno" onClick={() => mudar({ logo: '' })}>
+                  Remover logo
+                </button>
+              </div>
+            )}
+            <input
+              id="online-logo"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={escolherLogo}
+            />
+
+            <h3>Indicação de amigos</h3>
+
+            <label className="chave-online">
+              <span>Dar corte grátis a quem indicar</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={form.indicacaoAtiva}
+                onChange={(e) => mudar({ indicacaoAtiva: e.target.checked })}
+              />
+            </label>
+
+            {form.indicacaoAtiva && (
+              <>
+                <label htmlFor="online-meta">Amigos atendidos para ganhar um corte</label>
+                <select
+                  id="online-meta"
+                  value={form.indicacaoMeta}
+                  onChange={(e) => mudar({ indicacaoMeta: Number(e.target.value) })}
+                >
+                  {[1, 2, 3, 4, 5, 10].map((meta) => (
+                    <option key={meta} value={meta}>{meta}</option>
+                  ))}
+                </select>
+              </>
+            )}
+
+            <h3>Dias e horários</h3>
+
             <fieldset>
               <legend>Dias de atendimento</legend>
               <div className="dias-semana">
@@ -213,10 +345,10 @@ function ConfiguracaoOnline({ usuario, pagina, aoSalvar }) {
 
       {pagina?.ativo && (
         <div className="link-online">
-          <a href={linkDoCliente(usuario.uid)} target="_blank" rel="noopener noreferrer">
+          <a href={linkDoCliente(usuario.uid, pagina.endereco)} target="_blank" rel="noopener noreferrer">
             Ver a página do cliente
           </a>
-          <BotaoLinkCliente uid={usuario.uid} className="botao-contorno" />
+          <BotaoLinkCliente uid={usuario.uid} endereco={pagina.endereco} className="botao-contorno" />
         </div>
       )}
     </section>

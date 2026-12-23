@@ -66,6 +66,11 @@ O sistema já é usado por barbeiros reais, e as funcionalidades nasceram das su
 - O atendimento entra na agenda na hora, com a etiqueta **pelo link**.
 - Dois clientes não conseguem reservar o mesmo horário: a reserva é uma transação conferida pelas regras do banco.
 
+### 📣 Página da barbearia e indicação de amigos
+- Nome, logo, endereço com mapa e WhatsApp na página de agendamento.
+- Link curto para divulgar, como `/rg-barber`.
+- Promoção opcional: o cliente informa quem o indicou e o sistema conta os amigos atendidos até o corte grátis.
+
 ### 📱 Aplicativo instalável (PWA)
 - Pode ser instalado na tela inicial do Android e do iPhone, sem loja de aplicativos.
 - Navegação inferior no celular e layout adaptado ao computador.
@@ -111,8 +116,11 @@ usuarios/{uid}/agendamentos/{id}   # clienteNome, clienteTelefone, servico, data
 usuarios/{uid}/servicos/{id}       # nome, duracao, preco, ativo
 usuarios/{uid}/produtos/{id}       # nome, preco, ativo
 
-paginas/{uid}                      # público: nome, servicos, dias e expediente, ativo
+usuarios/{uid}/indicacoes/{nome}   # nome, usados (cortes grátis já usados)
+
+paginas/{uid}                      # público: nome, logo, local, whatsapp, endereco, servicos, expediente, ativo
 paginas/{uid}/dias/{data}          # público: só blocos de 15 min ocupados, sem dados de clientes
+enderecos/{endereco}               # público: uid da barbearia dona do link curto
 ```
 
 Status de um atendimento: `Confirmado`, `Concluído`, `Faltou` e `Cancelado`.
